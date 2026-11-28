@@ -1,5 +1,5 @@
 -- Closeby: digital assets sold to order (docs/on-demand-proposal.md).
--- Run after 0005 in Supabase → SQL Editor (project "closeby").
+-- Run after 0006 in Supabase → SQL Editor (project "closeby").
 --
 -- Access model is unchanged (docs/decisions/0001): only the Next.js server, with the
 -- secret key, touches this table.
