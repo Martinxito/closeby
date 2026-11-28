@@ -144,12 +144,6 @@ export function BuyerPanel({ dealId, priceClp, order }: Props) {
         </button>
       )}
 
-      {actions.has('release_after_deadline') && (
-        <button type="button" className="button button-primary" disabled={busy !== null} onClick={() => run('release_after_deadline')}>
-          {busy === 'release_after_deadline' ? 'Pagando…' : 'Pagar al vendedor (plazo cumplido)'}
-        </button>
-      )}
-
       {(order.status === 'Released' || order.status === 'Refunded') && order.lastSignature && <Receipt signature={order.lastSignature} />}
     </section>
   );

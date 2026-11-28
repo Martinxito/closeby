@@ -86,15 +86,21 @@ describe('rules that must reject', () => {
 
   it('deadline actions before their deadline', () => {
     expectCode(() => run(funded(), { type: 'refund_after_deadline', dealId: '1', signer: STRANGER }, T0 + 600), 'DeadlineNotReached');
-    expectCode(
-      () => run(delivered(), { type: 'release_after_deadline', dealId: '1', signer: STRANGER }, T0 + 60 + 300),
-      'DeadlineNotReached',
-    );
   });
 
-  it('release_after_deadline on a Funded order, refund_after_deadline on a Delivered order', () => {
-    expectCode(() => run(funded(), { type: 'release_after_deadline', dealId: '1', signer: STRANGER }, T0 + 9999), 'InvalidStatus');
+  it('refund_after_deadline on a Delivered order', () => {
     expectCode(() => run(delivered(), { type: 'refund_after_deadline', dealId: '1', signer: STRANGER }, T0 + 9999), 'InvalidStatus');
+  });
+
+  it('leaves a Delivered order with no way out but confirming together (decision 0007)', () => {
+    // No instruction moves a Delivered order's money on a timer any more. If the two never
+    // confirm, the vault keeps it: that is the accepted cost of needing both signatures.
+    const order = delivered();
+    const late = T0 + 9_999_999;
+    expectCode(() => run(order, { type: 'refund_after_deadline', dealId: '1', signer: BUYER }, late), 'InvalidStatus');
+    expectCode(() => run(order, { type: 'buyer_cancel', dealId: '1', signer: BUYER }, late), 'InvalidStatus');
+    expect(availableActions(order, STRANGER, late)).toEqual([]);
+    expect(availableActions(order, SELLER, late)).toEqual([]);
   });
 
   it('no double confirmation and no double refund', () => {
@@ -118,10 +124,9 @@ describe('deadline outcomes pay the right party, never the caller', () => {
     expect(payout).toEqual({ to: 'buyer', address: BUYER, amount: 315_789 });
   });
 
-  it('unlocked and silent after the review window: pay the seller', () => {
-    const { order, payout } = run(delivered(), { type: 'release_after_deadline', dealId: '1', signer: STRANGER }, T0 + 361);
-    expect(order.status).toBe('Released');
-    expect(payout).toEqual({ to: 'seller', address: SELLER, amount: 315_789 });
+  it('unlocked and silent after the review window: nobody is paid', () => {
+    // This used to pay the seller on its own. Since decision 0007 only the two signatures do.
+    expectCode(() => run(delivered(), { type: 'confirm_handover', dealId: '1', signer: STRANGER }, T0 + 361), 'NotBuyer');
   });
 
   it('buyer cancels before unlocking: full refund', () => {
@@ -143,10 +148,10 @@ describe('availableActions', () => {
     expect(availableActions(funded(), SELLER, T0 + 601)).toEqual(['refund_after_deadline']);
   });
 
-  it('offers confirm to the buyer, and release to anyone after the review window', () => {
+  it('offers confirm to the buyer, who submits what both signed, and never a way around it', () => {
     expect(availableActions(delivered(), BUYER, T0 + 60)).toEqual(['confirm_handover']);
     expect(availableActions(delivered(), SELLER, T0 + 60)).toEqual([]);
-    expect(availableActions(delivered(), SELLER, T0 + 361)).toEqual(['release_after_deadline']);
+    expect(availableActions(delivered(), SELLER, T0 + 361)).toEqual([]);
   });
 });
 

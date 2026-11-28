@@ -60,7 +60,8 @@ describe('escrow client', () => {
     await sendInstructions(await escrow.build.openDelivery(ref), [buyer]);
     assert.equal((await escrow.fetchOrder(ref.seller, dealId))!.status, 'Delivered');
 
-    const last = await sendInstructions(await escrow.build.confirmHandover(ref), [buyer]);
+    // Both sides sign the one transaction that pays the seller (decision 0007).
+    const last = await sendInstructions(await escrow.build.confirmHandover(ref), [buyer, seller]);
     order = await escrow.fetchOrder(ref.seller, dealId);
     assert.equal(order!.status, 'Released');
     // The seller had no USDC account: confirm_handover created it and paid into it.

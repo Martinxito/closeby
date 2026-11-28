@@ -9,7 +9,6 @@ const ACTIONS: EscrowActionType[] = [
   'buyer_cancel',
   'confirm_handover',
   'refund_after_deadline',
-  'release_after_deadline',
   'fund_and_schedule',
   'accept_meeting',
   'decline_meeting',

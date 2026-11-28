@@ -21,6 +21,7 @@ Start here. This folder is the shared memory of the project: product rules, deci
 | [0004](decisions/0004-two-sided-confirmation.md) | In-person deals close with a two-handed hold: both sides press for three overlapping seconds | Superseded by 0006 |
 | [0005](decisions/0005-generated-previews.md) | The preview is built from the asset (two thirds, nearest neighbour, mark burned in), not uploaded | Accepted |
 | [0006](decisions/0006-every-deal-closes-together.md) | Every deal closes with the two-handed hold, digital included, and the server refuses to release without it | Accepted |
+| [0007](decisions/0007-release-takes-both-signatures.md) | `confirm_handover` takes both signatures on-chain; nothing pays the seller on a timer | Accepted, not deployed |
 
 ## How to keep this folder useful
 

@@ -196,11 +196,14 @@ export class Testbed {
   refundTx = (o: OrderRef, who = this.stranger, to = this.buyerToken) =>
     this.program.methods.refundAfterDeadline().accountsPartial(this.vaultAccounts(o, who, { buyerToken: to }));
 
-  confirmTx = (o: OrderRef, who = this.buyer, to = this.sellerToken) =>
-    this.program.methods.confirmHandover().accountsPartial(this.vaultAccounts(o, who, { sellerToken: to }));
-
-  releaseTx = (o: OrderRef, who = this.stranger, to = this.sellerToken) =>
-    this.program.methods.releaseAfterDeadline().accountsPartial(this.vaultAccounts(o, who, { sellerToken: to }));
+  /**
+   * Closing the deal takes both signatures (decision 0007), so this one names the two
+   * sides instead of a single caller. Send it with `[buyer, seller]`.
+   */
+  confirmTx = (o: OrderRef, buyer = this.buyer, seller = this.seller, to = this.sellerToken) =>
+    this.program.methods
+      .confirmHandover()
+      .accountsPartial({ buyer: buyer.publicKey, seller: seller.publicKey, order: o.order, mint: this.mint, vault: o.vault, sellerToken: to });
 
   // In-person -----------------------------------------------------------------
 

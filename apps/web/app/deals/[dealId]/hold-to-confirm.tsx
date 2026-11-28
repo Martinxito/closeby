@@ -13,6 +13,7 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { HOLD_MS, type HoldView, type Role } from '@/lib/confirm/hold';
+import { signRelease } from '@/lib/confirm/sign-release';
 import { sendEscrowAction } from '@/lib/escrow/client';
 import { EscrowError } from '@/lib/escrow/types';
 import { friendlyMessage } from '@/lib/user-error';
@@ -26,6 +27,9 @@ const TICK_IDLE_MS = 1000;
 
 const RADIUS = 54;
 const RING = 2 * Math.PI * RADIUS;
+
+/** Must match the server's ESCROW_MODE. It only says which backend to talk to. */
+const ON_CHAIN = process.env.NEXT_PUBLIC_ESCROW_MODE === 'chain';
 
 type Props = { dealId: string; role: Role };
 
@@ -204,7 +208,11 @@ export function HoldToConfirm({ dealId, role }: Props) {
     setReleasing(true);
     setError(null);
     try {
-      await sendEscrowAction({ type: 'confirm_handover', dealId }, wallet);
+      // On chain the program takes both signatures, so both phones sign the same
+      // transaction (decision 0007). The mock has no signatures: the buyer posts the
+      // action and the server checks the handshake instead.
+      if (ON_CHAIN) await signRelease(dealId, wallet);
+      else await sendEscrowAction({ type: 'confirm_handover', dealId }, wallet);
     } catch (err) {
       // Let them try again without holding the button for another three seconds: the
       // handshake already happened, it is the payment that did not go through.
@@ -216,10 +224,10 @@ export function HoldToConfirm({ dealId, role }: Props) {
     }
   }, [dealId, router, wallet]);
 
-  // Only the buyer can release the money: the program accepts no other signature. The
-  // seller's hold is a condition our server checks, not one the chain can see.
+  // On chain both sides sign, so both run this. In the mock only the buyer submits.
   useEffect(() => {
-    if (view?.status !== 'confirmed' || role !== 'buyer' || releasedRef.current) return;
+    if (view?.status !== 'confirmed' || releasedRef.current) return;
+    if (!ON_CHAIN && role !== 'buyer') return;
     releasedRef.current = true;
     void release();
   }, [view?.status, role, release]);
@@ -297,9 +305,9 @@ export function HoldToConfirm({ dealId, role }: Props) {
       {error && (
         <p className="error" role="alert">
           {error}
-          {role === 'buyer' && done && (
+          {done && (
             <button type="button" className="link-button" onClick={() => void release()} disabled={releasing}>
-              Reintentar el pago
+              Reintentar el cierre
             </button>
           )}
         </p>
@@ -326,7 +334,7 @@ function message({
   role: Role;
 }): string {
   if (done) {
-    if (releasing) return 'Cerrando el trato…';
+    if (releasing) return 'Cerrando el trato entre los dos…';
     return role === 'buyer' ? '¡Listo! Le pagamos al vendedor.' : '¡Listo! Trato cerrado.';
   }
   if (together) return 'No suelten hasta que termine.';

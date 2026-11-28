@@ -22,7 +22,7 @@ If the program is late, block 4 shrinks and the real flow may not be ready for t
 
 Digital orders only. In this order:
 
-`init_config`, `create_order`, `fund`, `open_delivery`, `buyer_cancel`, `confirm_handover`, `refund_after_deadline`, `release_after_deadline`.
+`init_config`, `create_order`, `fund`, `open_delivery`, `buyer_cancel`, `confirm_handover`, `refund_after_deadline`. (`release_after_deadline` was removed and `confirm_handover` gained the seller's signature: [decision 0007](decisions/0007-release-takes-both-signatures.md). The deployed program still has the old shape until someone runs `anchor build` and the upgrade.)
 
 Physical-only instructions (`fund_and_schedule`, `accept_meeting`, `decline_meeting`, `reject_at_meeting`, `seller_cancel`, reschedule, `refund_unaccepted`) are out until the 13:00 sync decides otherwise. `create_order` still takes `kind` so they can be added later without breaking the web.
 

@@ -56,6 +56,18 @@ export function verifyUserSignedTransaction(
   return { ok: true };
 }
 
+/**
+ * That signer's own signature out of a signed transaction, or null if the slot is empty.
+ * Used when the two sides sign the same transaction on different phones and the server
+ * keeps each signature until both are in (decision 0007).
+ */
+export function signatureOf(tx: VersionedTransaction, signer: PublicKey): Uint8Array | null {
+  const index = tx.message.staticAccountKeys.findIndex((k) => k.equals(signer));
+  if (index < 0 || index >= tx.message.header.numRequiredSignatures) return null;
+  const signature = tx.signatures[index];
+  return signature && !signature.every((b) => b === 0) ? signature : null;
+}
+
 /** Ed25519 signature check with Node's crypto (a raw 32-byte key, wrapped as a JWK). */
 function verifyEd25519(message: Uint8Array, signature: Uint8Array, signer: PublicKey): boolean {
   if (signature.every((b) => b === 0)) return false; // empty slot: not signed yet

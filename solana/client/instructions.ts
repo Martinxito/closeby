@@ -57,9 +57,16 @@ export function createBuilders(program: EscrowProgram, mint: PublicKey, feePayer
     return { caller: toPublicKey(caller), ...orderAccounts(ref), mint, buyerToken: userTokenAddress(buyer, mint), tokenProgram };
   }
 
-  /** Accounts of `confirm_handover` and `release_after_deadline` (the program's `Release` context). */
-  function releaseAccounts(ref: OrderRef, caller: Address) {
-    return { caller: toPublicKey(caller), ...orderAccounts(ref), mint, sellerToken: userTokenAddress(ref.seller, mint), tokenProgram };
+  /** Accounts of `confirm_handover` (the program's `ConfirmHandover` context): both sides sign. */
+  function releaseAccounts(ref: OrderRef & { buyer: Address }) {
+    return {
+      buyer: toPublicKey(ref.buyer),
+      seller: toPublicKey(ref.seller),
+      ...orderAccounts(ref),
+      mint,
+      sellerToken: userTokenAddress(ref.seller, mint),
+      tokenProgram,
+    };
   }
 
   // --- Builders -------------------------------------------------------------
@@ -126,15 +133,14 @@ export function createBuilders(program: EscrowProgram, mint: PublicKey, feePayer
       return [ensureTokenAccount(ref.buyer), ix];
     },
 
-    /** Buyer presses "Recibí el archivo" / "Recibí el producto": pay the seller. */
+    /**
+     * Buyer and seller close the deal together: the seller is paid. The returned
+     * instructions need **both** signatures on the transaction, so whoever assembles it
+     * has to collect them from the two people before sending it
+     * (docs/decisions/0007-release-takes-both-signatures.md). Nothing else pays the seller.
+     */
     async confirmHandover(ref: OrderRef & { buyer: Address }): Promise<TransactionInstruction[]> {
-      const ix = await program.methods.confirmHandover().accountsStrict(releaseAccounts(ref, ref.buyer)).instruction();
-      return [ensureTokenAccount(ref.seller), ix];
-    },
-
-    /** Anyone, after the review deadline: pay the seller. */
-    async releaseAfterDeadline(ref: OrderRef & { caller: Address }): Promise<TransactionInstruction[]> {
-      const ix = await program.methods.releaseAfterDeadline().accountsStrict(releaseAccounts(ref, ref.caller)).instruction();
+      const ix = await program.methods.confirmHandover().accountsStrict(releaseAccounts(ref)).instruction();
       return [ensureTokenAccount(ref.seller), ix];
     },
 

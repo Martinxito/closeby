@@ -21,7 +21,7 @@ import {
 const HEX_SHA256 = /^[0-9a-f]{64}$/;
 const isZeroHash = (h: string) => /^0+$/.test(h);
 
-const DIGITAL_ONLY: EscrowActionType[] = ['fund', 'open_delivery', 'buyer_cancel', 'release_after_deadline'];
+const DIGITAL_ONLY: EscrowActionType[] = ['fund', 'open_delivery', 'buyer_cancel'];
 const PHYSICAL_ONLY: EscrowActionType[] = [
   'fund_and_schedule',
   'accept_meeting',
@@ -111,6 +111,9 @@ function applyDigital(order: Order, action: EscrowAction, now: number, config: E
 
     case 'confirm_handover': {
       requireStatus(order, 'Delivered');
+      // On-chain this instruction takes the seller's signature as well (decision 0007).
+      // A pure function sees one signer, so the seller's half is checked before we get
+      // here: lib/confirm/session.ts refuses to run the action without the handshake.
       requireBuyer(order, action.signer);
       return paySeller(order);
     }
@@ -122,15 +125,6 @@ function applyDigital(order: Order, action: EscrowAction, now: number, config: E
         throw new EscrowError('DeadlineNotReached', 'The buyer still has time to unlock the file.');
       }
       return refund(order);
-    }
-
-    case 'release_after_deadline': {
-      // Anyone can trigger it: the money goes to the seller, never to the caller.
-      requireStatus(order, 'Delivered');
-      if (now <= (order.releaseDeadline ?? Infinity)) {
-        throw new EscrowError('DeadlineNotReached', 'The buyer still has time to confirm.');
-      }
-      return paySeller(order);
     }
 
     default:
@@ -248,8 +242,9 @@ function digitalActions(order: Order, viewer: string, now: number): EscrowAction
       else if (isBuyer) actions.push('open_delivery', 'buyer_cancel');
       break;
     case 'Delivered':
+      // Closing takes both of them, but the buyer is the one who submits it: the seller's
+      // half is their signature on the same transaction (decision 0007).
       if (isBuyer) actions.push('confirm_handover');
-      if (now > (order.releaseDeadline ?? Infinity)) actions.push('release_after_deadline');
       break;
   }
   return actions;
