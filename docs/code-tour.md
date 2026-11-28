@@ -90,4 +90,4 @@ Be honest: it is an independent reviewer, not an autonomous agent. What makes it
 Yes, to Gemini, which is why decision 0004 limits this to the Devnet demo with test files and lists moving to a paid tier (no training on data) and telling sellers before real users.
 
 **What did you build before the hackathon?**
-The git history starts on 27 Nov at 14:30, the first day of the hackathon, with the project context and `AGENTS.md`; the program, the web and the docs were all committed during the event. If anyone reused code or designs from before, say so: the Dev3pack rules ask teams to be transparent in the README about what was built before vs. during, and the README does not say it yet.
+The git history starts on 27 Nov at 14:30, the first day of the hackathon, with the project context and `AGENTS.md`; the program, the web and the docs were all committed during the event. Before the event there was only the idea and the brand mark. Show the README section "Built during the hackathon", which the Dev3pack rules ask for.
