@@ -10,7 +10,8 @@
     "build": "anchor build --arch v0",
     "test": "anchor build --arch v0 && anchor test --validator legacy --skip-build",
     "deploy:devnet": "anchor deploy --provider.cluster devnet",
-    "smoke:devnet": "tsx scripts/smoke-devnet.ts"
+    "smoke:devnet": "tsx scripts/smoke-devnet.ts",
+    "fixture:on-demand": "tsx scripts/fixture-on-demand.ts"
   },
   "dependencies": {
     "@anchor-lang/core": "1.2.2",

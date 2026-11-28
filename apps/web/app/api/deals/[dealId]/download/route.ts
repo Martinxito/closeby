@@ -19,7 +19,7 @@ export async function POST(request: Request, { params }: RouteContext<'/api/deal
   if (!isDealId(dealId)) return error(404, 'NotFound', 'No encontramos esta venta.');
 
   const viewer = await authenticate(request);
-  if (!viewer) return error(401, 'Unauthorized', 'Entra para descargar tu archivo.');
+  if (!viewer) return error(401, 'Unauthorized', 'Entra para descargar tu activo digital.');
 
   try {
     // Deal first: in chain mode the order's address is derived from its seller.
@@ -29,7 +29,7 @@ export async function POST(request: Request, { params }: RouteContext<'/api/deal
       return error(404, 'NotFound', 'No encontramos esta venta.');
     }
     if (!canDownload(order, viewer)) {
-      return error(403, 'Forbidden', 'Solo quien compró puede descargar el archivo, después de desbloquearlo.');
+      return error(403, 'Forbidden', 'Solo quien compró puede descargar el activo digital, después de desbloquearlo.');
     }
 
     const url = await createSignedDownload(FILES_BUCKET, deal.file_path, deal.file_name);

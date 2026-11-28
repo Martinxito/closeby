@@ -22,7 +22,7 @@ describe('closeby_escrow', () => {
   const t = testbed;
   const { admin, buyer, seller, stranger, feePayer, connection } = t;
   const { send, expectError, balance, fetchOrder, fetchConfig, orderAddresses } = t;
-  const { initConfigTx, createOrderTx, fundTx, openTx, cancelTx, refundTx, confirmTx, releaseTx } = t;
+  const { initConfigTx, createOrderTx, fundTx, openTx, cancelTx, refundTx, confirmTx } = t;
   const { createOrder, funded, delivered } = t;
 
   before(t.setup);
@@ -74,7 +74,7 @@ describe('closeby_escrow', () => {
       assert.deepEqual(order.status, { delivered: {} });
       assert.isAbove(order.releaseDeadline.toNumber(), 0);
 
-      await send(confirmTx(o), [buyer]);
+      await send(confirmTx(o), [buyer, seller]);
       order = await fetchOrder(o.order);
       assert.deepEqual(order.status, { released: {} });
       assert.equal(await balance(o.vault), 0);
@@ -104,14 +104,16 @@ describe('closeby_escrow', () => {
       assert.equal(await balance(t.strangerToken), 0);
     });
 
-    it('unlocked and silent after the review window: anyone triggers, the seller is paid', async () => {
+    it('unlocked and silent after the review window: nothing happens, the vault keeps it', async () => {
+      // There is no instruction left that pays the seller on a timer (decision 0009). The
+      // money only moves when the two sign together; if they never do, it stays put. That
+      // is the accepted cost of the agreement itself being what the chain checks.
       const sellerBefore = await balance(t.sellerToken);
       const o = await delivered();
       await sleep(WAIT_PAST_WINDOW_MS);
-      await send(releaseTx(o), [stranger]);
-      assert.deepEqual((await fetchOrder(o.order)).status, { released: {} });
-      assert.equal(await balance(t.sellerToken), sellerBefore + PRICE.toNumber());
-      assert.equal(await balance(t.strangerToken), 0);
+      assert.deepEqual((await fetchOrder(o.order)).status, { delivered: {} });
+      assert.equal(await balance(o.vault), PRICE.toNumber());
+      assert.equal(await balance(t.sellerToken), sellerBefore);
     });
   });
 
@@ -190,28 +192,42 @@ describe('closeby_escrow', () => {
   });
 
   describe('confirm_handover rejects', () => {
-    it('the seller or a stranger confirming', async () => {
+    it("the seller or a stranger in the buyer's place", async () => {
       const o = await delivered();
-      await expectError(send(confirmTx(o, seller), [seller]), 'NotBuyer');
-      await expectError(send(confirmTx(o, stranger), [stranger]), 'NotBuyer');
+      await expectError(send(confirmTx(o, seller, seller), [seller]), 'NotBuyer');
+      await expectError(send(confirmTx(o, stranger, seller), [stranger, seller]), 'NotBuyer');
+    });
+
+    it("a stranger in the seller's place", async () => {
+      const o = await delivered();
+      await expectError(send(confirmTx(o, buyer, stranger), [buyer, stranger]), 'NotSeller');
+    });
+
+    it('either side alone: both signatures or nothing (decision 0009)', async () => {
+      const o = await delivered();
+      // Anchor refuses to send a transaction that is missing a required signature, so
+      // these never reach the program: the signature itself is the gate.
+      await expectError(send(confirmTx(o), [buyer]), 'Signature verification failed');
+      await expectError(send(confirmTx(o), [seller]), 'Signature verification failed');
+      assert.equal(await balance(o.vault), PRICE.toNumber());
     });
 
     it('confirming before unlocking', async () => {
       const o = await funded();
-      await expectError(send(confirmTx(o), [buyer]), 'InvalidStatus');
+      await expectError(send(confirmTx(o), [buyer, seller]), 'InvalidStatus');
     });
 
     it('sending the payment anywhere but the seller, leaving balances unchanged', async () => {
       const o = await delivered();
-      await expectError(send(confirmTx(o, buyer, t.strangerToken), [buyer]), 'WrongTokenAccount');
+      await expectError(send(confirmTx(o, buyer, seller, t.strangerToken), [buyer, seller]), 'WrongTokenAccount');
       assert.equal(await balance(o.vault), PRICE.toNumber());
       assert.equal(await balance(t.strangerToken), 0);
     });
 
     it('confirming twice', async () => {
       const o = await delivered();
-      await send(confirmTx(o), [buyer]);
-      await expectError(send(confirmTx(o), [buyer]), 'InvalidStatus');
+      await send(confirmTx(o), [buyer, seller]);
+      await expectError(send(confirmTx(o), [buyer, seller]), 'InvalidStatus');
     });
   });
 
@@ -221,17 +237,10 @@ describe('closeby_escrow', () => {
       await expectError(send(refundTx(o), [stranger]), 'DeadlineNotReached');
     });
 
-    it('release_after_deadline before the review deadline', async () => {
-      const o = await delivered();
-      await expectError(send(releaseTx(o), [stranger]), 'DeadlineNotReached');
-    });
-
-    it('refund_after_deadline on a Delivered order, release_after_deadline on a Funded order', async () => {
+    it('refund_after_deadline on a Delivered order', async () => {
       const unlocked = await delivered();
-      const paid = await funded();
       await sleep(WAIT_PAST_WINDOW_MS);
       await expectError(send(refundTx(unlocked), [stranger]), 'InvalidStatus');
-      await expectError(send(releaseTx(paid), [stranger]), 'InvalidStatus');
     });
 
     it('redirecting a refund to the caller, leaving balances unchanged', async () => {

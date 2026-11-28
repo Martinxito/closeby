@@ -7,7 +7,7 @@
 
 The seller shares the same `/deals/[dealId]` link. The buyer picks a time and a meeting place and pays; the money waits in the order's vault. The seller accepts the meeting. At the meeting the buyer checks the item and presses one button to pay the seller, or rejects it and gets the money back. If anything does not happen in time, a rule returns the money. **Money is never stuck.**
 
-What the program can and cannot guarantee: it cannot see the physical world. The buyer's confirmation button is the proof that the exchange happened. The program guarantees that the money is reserved before the meeting, that only the buyer can release it, and that deadlines return it if the meeting does not happen. Disputes (a buyer who lies) stay out of scope, as for digital goods.
+What the program can and cannot guarantee: it cannot see the physical world. The buyer's confirmation button is the proof that the exchange happened. Since [decision 0009](decisions/0009-release-takes-both-signatures.md) that button is held by both people at once for three seconds and the program takes **both** signatures, so neither of them can close the deal alone. The program guarantees that the money is reserved before the meeting, that only the buyer can release it, and that deadlines return it if the meeting does not happen. Disputes (a buyer who lies) stay out of scope, as for digital goods.
 
 ## Why it fits without migrating anything
 
@@ -30,7 +30,7 @@ It is a program **upgrade** on the same program ID: accounts, config and mint st
 | Buyer rejects the item at the meeting | Full refund | `reject_at_meeting` |
 | Nobody confirms by `meeting_time + grace_secs` | Full refund (anyone triggers) | `refund_after_deadline` |
 
-Note the difference with digital: for a digital order, silence after unlocking pays the seller (the buyer already has the file). For an in-person order, silence after the meeting refunds the buyer (no confirmation means no proven exchange).
+Note the difference with digital: for an in-person order, silence after the meeting refunds the **buyer**, so a seller who never shows up costs them nothing. For a digital order silence pays nobody at all since [decision 0009](decisions/0009-release-takes-both-signatures.md): the money stays in the vault until the two sign.
 
 ## Instructions
 
@@ -41,12 +41,12 @@ Note the difference with digital: for a digital order, silence after unlocking p
 | `accept_meeting` | seller | Physical; `Funded`; `now < accept_deadline` | `release_deadline = meeting_time + grace_secs`; `Scheduled` |
 | `decline_meeting` | seller | Physical; `Funded` | Refund; `Refunded` |
 | `refund_unaccepted` | anyone | Physical; `Funded`; `now >= accept_deadline` | Refund; `Refunded` |
-| `confirm_handover` | buyer | Physical: `Scheduled` (digital unchanged: `Delivered`) | Pay seller; `Released` |
+| `confirm_handover` | **buyer and seller, both** ([0009](decisions/0009-release-takes-both-signatures.md)) | Physical: `Scheduled` (digital: `Delivered`) | Pay seller; `Released` |
 | `reject_at_meeting` | buyer | Physical; `Scheduled`; `now >= meeting_time - 1800` | Refund; `Refunded` |
 | `seller_cancel` | seller | Physical; `Scheduled` | Refund; `Refunded` |
 | `refund_after_deadline` | anyone | Physical: `Scheduled` and `now > release_deadline` (digital unchanged) | Refund; `Refunded` |
 
-Digital-only instructions (`fund`, `open_delivery`, `buyer_cancel`, `release_after_deadline`) keep failing on physical orders with `PhysicalNotSupported`. Physical-only instructions fail on digital orders with a new `WrongOrderKind`.
+Digital-only instructions (`fund`, `open_delivery`, `buyer_cancel`) keep failing on physical orders with `PhysicalNotSupported`. (`release_after_deadline` was removed by [decision 0009](decisions/0009-release-takes-both-signatures.md).) Physical-only instructions fail on digital orders with a new `WrongOrderKind`.
 
 Implementation notes for the current layout (`solana/programs/closeby_escrow/src/`):
 

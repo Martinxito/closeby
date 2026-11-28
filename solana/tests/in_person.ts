@@ -35,7 +35,7 @@ describe('in-person orders', () => {
       assert.deepEqual(order.status, { scheduled: {} });
       assert.equal(order.releaseDeadline.toNumber(), o.meetingTime + GRACE_SECS);
 
-      await send(t.confirmTx(o), [buyer]);
+      await send(t.confirmTx(o), [buyer, seller]);
       assert.deepEqual((await fetchOrder(o.order)).status, { released: {} });
       assert.equal(await balance(t.buyerToken), buyerBefore - PRICE.toNumber());
       assert.equal(await balance(t.sellerToken), sellerBefore + PRICE.toNumber());
@@ -100,13 +100,15 @@ describe('in-person orders', () => {
 
     it('a stranger or the seller confirms the handover', async () => {
       const o = await t.scheduled();
-      await expectError(send(t.confirmTx(o, stranger), [stranger]), 'NotBuyer');
-      await expectError(send(t.confirmTx(o, seller), [seller]), 'NotBuyer');
+      await expectError(send(t.confirmTx(o, stranger, seller), [stranger, seller]), 'NotBuyer');
+      await expectError(send(t.confirmTx(o, seller, seller), [seller]), 'NotBuyer');
+      // Closing takes both: the buyer on their own cannot do it either (decision 0009).
+      await expectError(send(t.confirmTx(o), [buyer]), 'Signature verification failed');
     });
 
     it('confirming before the seller accepted', async () => {
       const o = await t.proposed();
-      await expectError(send(t.confirmTx(o), [buyer]), 'InvalidStatus');
+      await expectError(send(t.confirmTx(o), [buyer, seller]), 'InvalidStatus');
     });
 
     it('only the seller accepts, declines or cancels', async () => {
@@ -142,8 +144,8 @@ describe('in-person orders', () => {
 
     it('double confirmation and double refund', async () => {
       const a = await t.scheduled();
-      await send(t.confirmTx(a), [buyer]);
-      await expectError(send(t.confirmTx(a), [buyer]), 'InvalidStatus');
+      await send(t.confirmTx(a), [buyer, seller]);
+      await expectError(send(t.confirmTx(a), [buyer, seller]), 'InvalidStatus');
 
       const b = await t.proposed();
       await send(t.declineTx(b), [seller]);

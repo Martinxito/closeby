@@ -1,5 +1,5 @@
 //! One module per instruction: its accounts (`#[derive(Accounts)]`) and its handler.
-//! `refund` and `release` each hold two instructions that move the vault the same way.
+//! `refund` holds the several instructions that move the vault back to the buyer.
 pub mod accept_meeting;
 pub mod create_order;
 pub mod fund;

@@ -3,11 +3,13 @@ import Link from 'next/link';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import QRCode from 'qrcode';
+import { isConfirmable } from '@/lib/confirm/deal';
 import { getDeal, isDealId } from '@/lib/deals';
 import { getOrder } from '@/lib/escrow/server';
 import type { Order } from '@/lib/escrow/types';
 import { formatClp } from '@/lib/format';
 import { AutoRefresh } from '@/components/auto-refresh';
+import { DeliverForm } from './deliver-form';
 import { ShareActions } from './share-actions';
 import SiteHeader from '../../site-header';
 
@@ -23,8 +25,14 @@ export default async function SharePage({ params }: PageProps<'/vender/[dealId]'
   const deal = await getDeal(dealId);
   const order = deal ? await getOrder(dealId, deal.seller) : null;
   if (!deal) notFound();
-  const status = order?.kind === 'physical' ? physicalSellerStatus(order, deal.price_clp) : sellerStatus(order, deal.price_clp);
+  // An on-demand sale is a digital deal whose asset has not been delivered yet.
+  const awaitingDelivery = deal.kind === 'digital' && !deal.content_hash;
+  const status =
+    order?.kind === 'physical'
+      ? physicalSellerStatus(order, deal.price_clp)
+      : sellerStatus(order, deal.price_clp, awaitingDelivery);
   const finished = order?.status === 'Released' || order?.status === 'Refunded';
+  const waitingForBoth = isConfirmable(order);
 
   const url = `${await origin()}/deals/${dealId}`;
   // Rendered on the server as inline SVG: no QR code library is shipped to the browser.
@@ -46,13 +54,22 @@ export default async function SharePage({ params }: PageProps<'/vender/[dealId]'
         </section>
         {!finished && <AutoRefresh />}
 
+        {awaitingDelivery && order?.status === 'Funded' && <DeliverForm dealId={dealId} />}
+
         {order?.status === 'Created' && <ShareActions url={url} title={deal.title} />}
 
         {order?.status === 'Created' && (
           <figure className="qr" aria-label="Código QR del link de tu venta" dangerouslySetInnerHTML={{ __html: qrSvg }} />
         )}
 
-        {order?.kind === 'physical' && order.status !== 'Created' ? (
+        {/* The deal closes on the deal page, and it takes the seller too (decision 0008), so
+            when it is waiting for them that link is the main thing on this screen. */}
+        {waitingForBoth ? (
+          <Link className="button button-primary" href={`/deals/${dealId}`}>
+            {order?.kind === 'physical' ? 'Ver el encuentro y cerrar el trato' : 'Cerrar el trato con el comprador'}{' '}
+            <span aria-hidden="true">→</span>
+          </Link>
+        ) : order?.kind === 'physical' && order.status !== 'Created' ? (
           <Link className="button button-primary" href={`/deals/${dealId}`}>
             Ver el encuentro y responder <span aria-hidden="true">→</span>
           </Link>
@@ -65,25 +82,32 @@ export default async function SharePage({ params }: PageProps<'/vender/[dealId]'
 }
 
 /** What the seller sees for each escrow status (docs/flows/digital-sale.md, "Status shown to users"). */
-function sellerStatus(order: Order | null, priceClp: number): { title: string; detail: string } {
+function sellerStatus(order: Order | null, priceClp: number, awaitingDelivery: boolean): { title: string; detail: string } {
   const price = formatClp(priceClp);
   switch (order?.status) {
     case 'Created':
       return { title: 'Esperando comprador', detail: 'Comparte el link. Te avisamos aquí cuando alguien compre.' };
     case 'Funded':
+      // On demand: the money is already held, and what is missing is the work itself.
+      if (awaitingDelivery) {
+        return {
+          title: `Te pagaron ${price} por adelantado`,
+          detail: `Su plata está protegida mientras trabajas. Sube el encargo antes del ${formatDeadline(order.claimDeadline)} o se le devuelve.`,
+        };
+      }
       return {
         title: `Un comprador reservó ${price}`,
-        detail: `Su plata está protegida. Se te paga cuando confirme que recibió el archivo. Si no lo desbloquea antes del ${formatDeadline(order.claimDeadline)}, se le devuelve.`,
+        detail: `Su plata está protegida. Se te paga cuando confirme que recibió el activo digital. Si no lo desbloquea antes del ${formatDeadline(order.claimDeadline)}, se le devuelve.`,
       };
     case 'Delivered':
       return {
-        title: 'El comprador ya tiene tu archivo',
-        detail: `Se te paga cuando confirme, o automáticamente el ${formatDeadline(order.releaseDeadline)}.`,
+        title: 'El comprador ya tiene tu activo digital',
+        detail: `Cierren el trato juntos: los dos mantienen presionado el botón a la vez y te pagamos al instante. Si no lo cierran, se te paga igual el ${formatDeadline(order.releaseDeadline)}.`,
       };
     case 'Released':
       return { title: `✅ Te pagaron ${price}`, detail: 'Trato hecho.' };
     case 'Refunded':
-      return { title: 'La compra se canceló', detail: 'Le devolvimos la plata al comprador antes de que recibiera el archivo.' };
+      return { title: 'La compra se canceló', detail: 'Le devolvimos la plata al comprador antes de que recibiera el activo digital.' };
     default:
       return { title: 'Preparando tu venta…', detail: 'Recarga en unos segundos.' };
   }
@@ -101,7 +125,10 @@ function physicalSellerStatus(order: Order, priceClp: number): { title: string; 
         detail: `Acepta o rechaza el encuentro antes del ${formatDeadline(order.acceptDeadline)}. Si no respondes, se le devuelve la plata.`,
       };
     case 'Scheduled':
-      return { title: `Encuentro agendado: ${formatDeadline(order.meetingTime)}`, detail: `Lleva el producto. Te pagan ${price} cuando el comprador confirme.` };
+      return {
+        title: `Encuentro agendado: ${formatDeadline(order.meetingTime)}`,
+        detail: `Lleva el producto. Te pagan ${price} cuando cierren el trato juntos, los dos manteniendo presionado el botón a la vez.`,
+      };
     case 'Released':
       return { title: `✅ Te pagaron ${price}`, detail: 'Trato hecho.' };
     case 'Refunded':
@@ -112,7 +139,7 @@ function physicalSellerStatus(order: Order, priceClp: number): { title: string; 
 }
 
 function formatDeadline(unixSecs: number | null): string {
-  if (!unixSecs) return '—';
+  if (!unixSecs) return 'por confirmar';
   return new Intl.DateTimeFormat('es-CL', {
     weekday: 'short',
     day: 'numeric',

@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@closeby/solana": "workspace:*",
+    "@phosphor-icons/react": "^2.1.10",
     "@privy-io/node": "^0.42.0",
     "@privy-io/react-auth": "^3.52.1",
     "@solana-program/memo": "^0.16.0",

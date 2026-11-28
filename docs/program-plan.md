@@ -22,7 +22,7 @@ If the program is late, block 4 shrinks and the real flow may not be ready for t
 
 Digital orders only. In this order:
 
-`init_config`, `create_order`, `fund`, `open_delivery`, `buyer_cancel`, `confirm_handover`, `refund_after_deadline`, `release_after_deadline`.
+`init_config`, `create_order`, `fund`, `open_delivery`, `buyer_cancel`, `confirm_handover`, `refund_after_deadline`. (`release_after_deadline` was removed and `confirm_handover` gained the seller's signature: [decision 0009](decisions/0009-release-takes-both-signatures.md). Built and all 49 tests pass; **the deployed program still has the old shape until someone with the upgrade authority pushes the upgrade**.)
 
 Physical-only instructions (`fund_and_schedule`, `accept_meeting`, `decline_meeting`, `reject_at_meeting`, `seller_cancel`, reschedule, `refund_unaccepted`) are out until the 13:00 sync decides otherwise. `create_order` still takes `kind` so they can be added later without breaking the web.
 
@@ -40,7 +40,7 @@ Anchor CLI **1.2.2**, Solana CLI **3.1.10** (chosen by `avm` for Anchor 1.2.2), 
 ```sh
 pnpm install                 # from the repo root, once
 pnpm --filter @closeby/solana build    # anchor build --arch v0
-pnpm --filter @closeby/solana test     # 48 tests (27 digital, 17 in-person, 4 client) on solana-test-validator
+pnpm --filter @closeby/solana test     # 49 tests (28 digital, 17 in-person, 4 client) on solana-test-validator
 ```
 
 Two things that bite:
@@ -48,6 +48,20 @@ Two things that bite:
 - **Upgrades that grow the program** need `solana program extend <PROGRAM_ID> 10240` first (10240 bytes is the minimum).
 - **Always build with `--arch v0`.** Anchor 1.2.2 defaults to SBPF v3, which the 3.1.10 validator rejects ("Program is not deployed"). v0 runs on every cluster.
 - **Tests use `--validator legacy`** (solana-test-validator). Surfpool, Anchor's new default, failed with "Blockhash not found" against web3.js v1.
+- **Rust from the distribution instead of rustup** (Arch's `rust` package, for instance): `cargo-build-sbf` shells out to `rustup` and dies without it. Two steps instead of one, no rustup needed:
+
+  ```sh
+  export PATH="$HOME/.cache/solana/v1.57/platform-tools/rust/bin:$PATH"   # the Solana rustc
+  anchor build --arch v0 --no-idl -- --no-rustup-override                 # the program
+  anchor idl build -o target/idl/closeby_escrow.json -t target/types/closeby_escrow.ts
+  ```
+
+  The IDL step uses the host toolchain, so it must not get `--no-rustup-override`: Anchor
+  passes those arguments straight to the `cargo test` it builds the IDL with, and it fails.
+- **`target/deploy/` empty?** `anchor build` mints a fresh program keypair and then refuses
+  to build, because it no longer matches `declare_id!`. **Never run `anchor keys sync`**: it
+  rewrites the program ID in the source and orphans the deployed program. Either put the real
+  keypair in place, or pass `--ignore-keys` when you only want to compile.
 
 The program keypair (`solana/target/deploy/closeby_escrow-keypair.json`, gitignored) fixes the program ID `4vaVcMbVh5czXPMw3w6FCp8AFjNNuVtaquppq6ZEzugT`. Whoever redeploys needs that file and the upgrade authority keypair: share them privately, never in the repo.
 
@@ -145,6 +159,7 @@ Fill in after step 6 and 7:
 | Test USDC mint | `9REWY6ZAJbt6UaH1nLetb6i7tApvLWzr9m3TSo5ZCnkz` (6 decimals; authority = web fee payer `DhuJTzRRuLLHdHt5BsreqvZR9i8qiskVktprDsUF64BA`) |
 | `digital_claim_secs` / `digital_review_secs` | 600 / 300 |
 | Deploy transaction | `TWcRsxwuWaLiXqcMMuSej1ZpejzpHSndLL8CddNfmWhJPTgewwpDKg9qgqFGv3LYBVvCP4rEQc2mDiBvCi1qtVi` |
+| Upgrade (two signatures to release, decision 0009, Sat 20:20) | `3iTKRVePHE7d6WW5rhvBAHhMrx9VJPex9f4rY3pFCyiVaxFWVv8d65ydXUqSUgkyLSYKZtNH78Np8fPPBjGX3P9G` (slot 527390178; no `extend` needed, the new program is smaller at 322 984 bytes; on-chain binary SHA-256 `9c82fbdc40229bf25a707828d84a0d5d4e5f056ba50e36e1bc1fd5a66e859e22` matches the local `.so` that passed the 49 tests). `confirm_handover` now takes the buyer's **and** the seller's signature; `release_after_deadline` is gone. |
 | Upgrade (in-person orders, PR #21, Sat 11:30) | `5kvykfoJ4ehG2aRHBLynWpS1NCoiiGx17qDJ2CcmnBnQL1GQrrwv6vDqQ5pEMK383DwPGyoY6c8ZkCeF8pJh5QHp` (slot 527259859; extended by 16384 bytes first; on-chain binary SHA-256 matches `anchor build --arch v0`; digital smoke test passed after it) |
 | Upgrade (modular version, Sat 02:30) | `rbHYoJmM6a5XRxMXbuGdLfNkvpLAKhmYcLs8rp9uwfJm9dNgt3K8u2zzsY6YspS8dqzn2UrDHAPHdvJkpUN1UHt` (slot 527210822; on-chain binary SHA-256 matches `anchor build --arch v0`) |
 | Upgrade authority | `J2m4KAUHetgikUpGYgGVtDw7tuhKVXzgcouTycjJavix` |

@@ -16,7 +16,9 @@ export type Order = {
   contentHash: string | null; // SHA-256 of the file, lowercase hex
   status: OrderStatus;
   claimDeadline: number | null; // digital, unix seconds: buyer must unlock before this
-  // Digital: after this the seller can be paid. In-person: after this the buyer can be refunded.
+  // In-person: after this the buyer can be refunded. Digital: the program still records it
+  // at open_delivery, but nothing acts on it any more — only both signatures pay the seller
+  // (docs/decisions/0009-release-takes-both-signatures.md).
   releaseDeadline: number | null;
   meetingTime: number | null; // in-person, unix seconds: when buyer and seller meet
   placeHash: string | null; // in-person, SHA-256 (hex) of the meeting place text, kept off-chain
@@ -53,7 +55,6 @@ export type EscrowAction =
   | { type: 'buyer_cancel'; dealId: string; signer: string }
   | { type: 'confirm_handover'; dealId: string; signer: string }
   | { type: 'refund_after_deadline'; dealId: string; signer: string }
-  | { type: 'release_after_deadline'; dealId: string; signer: string }
   // In-person (docs/in-person-proposal.md)
   | { type: 'fund_and_schedule'; dealId: string; signer: string; meetingTime: number; placeHash: string }
   | { type: 'accept_meeting'; dealId: string; signer: string }
@@ -88,6 +89,10 @@ export type EscrowErrorCode =
   | 'InsufficientFunds'
   // Missing or expired session (our routes), or not the upgrade authority (program).
   | 'Unauthorized'
+  // Not a program error: both sides have not held the button together yet (decision 0008),
+  // so there is no point building a transaction only one of them would sign. The program
+  // refuses it too, by taking both signatures (decision 0009).
+  | 'HandshakeMissing'
   // In-person (program error names)
   | 'WrongOrderKind'
   | 'NotSeller'

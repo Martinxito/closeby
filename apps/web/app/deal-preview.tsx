@@ -2,34 +2,104 @@
 
 import gsap from 'gsap';
 import Image from 'next/image';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
+// The three beats of an in-person sale (docs/in-person-proposal.md and decision 0006),
+// told as movement. Only the money is ever held: the product stays with the seller the
+// whole time, which is why the last beat is a single simultaneous exchange rather than
+// two separate handovers.
+//
+// `money` and `item` are the node each chip rests on at the end of the step: 0 is the
+// buyer, 1 is Closeby, 2 is the seller.
 const steps = [
-  { label: 'Pago', status: 'Plata reservada', detail: 'El comprador paga. La plata queda protegida y el vendedor todavía no la recibe.', symbol: '↳' },
-  { label: 'Archivo', status: 'Archivo desbloqueado', detail: 'El comprador desbloquea y descarga el archivo que compró.', symbol: '↓' },
-  { label: 'Listo', status: 'Trato hecho', detail: 'El comprador confirma con un botón y la plata llega al vendedor al instante.', symbol: '✓' },
+  {
+    label: 'Pago',
+    status: 'Plata reservada',
+    detail: 'El comprador paga al reservar. La plata queda protegida y el vendedor todavía no la recibe.',
+    symbol: '↳',
+    money: 1,
+    item: 2,
+    active: [0, 1],
+    hold: false,
+  },
+  {
+    label: 'Acuerdo',
+    status: 'Mantienen presionado los dos',
+    detail: 'Se juntan y mantienen presionado a la vez. El trato cierra solo si coinciden tres segundos.',
+    symbol: '⊙',
+    money: 1,
+    item: 2,
+    active: [0, 2],
+    hold: true,
+  },
+  {
+    label: 'Listo',
+    status: 'Trato hecho',
+    detail: 'El producto pasa al comprador y la plata al vendedor, en el mismo momento.',
+    symbol: '✓',
+    money: 2,
+    item: 0,
+    active: [0, 2],
+    hold: false,
+  },
 ];
 
-const layers = Array.from({ length: 10 }, (_, index) => index * 2);
-
-function GlassRing({ second = false }: { second?: boolean }) {
-  return (
-    <div className={second ? 'glass-ring glass-ring-second' : 'glass-ring'}>
-      {layers.map((depth) => (
-        <span key={depth} style={{ transform: `translateZ(${depth}px)` }} />
-      ))}
-    </div>
-  );
-}
+const nodes = ['Comprador', 'Closeby', 'Vendedor'];
+const STEP_MS = 4200;
 
 export default function DealPreview() {
   const [selected, setSelected] = useState(0);
+  // The loop runs on its own until someone takes over: hovering or tabbing in holds it,
+  // and choosing a step stops it for good, because yanking the card away from a person
+  // who is reading it is worse than a demo that stopped.
+  const [held, setHeld] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const [still, setStill] = useState(true);
+
   const content = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
-  const sculpture = useRef<HTMLDivElement>(null);
-  const orbit = useRef<HTMLDivElement>(null);
-  const hasChanged = useRef(false);
+  const flow = useRef<HTMLDivElement>(null);
+  const money = useRef<HTMLDivElement>(null);
+  const item = useRef<HTMLDivElement>(null);
+  const width = useRef(0);
+  const [measured, setMeasured] = useState(0);
+
   const step = steps[selected];
+  const looping = !still && !held && !pinned;
+
+  const choose = useCallback((index: number) => {
+    setPinned(true);
+    setSelected(index);
+  }, []);
+
+  // Someone who asked for less motion gets no carousel moving under them.
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const read = () => setStill(query.matches);
+    read();
+    query.addEventListener('change', read);
+    return () => query.removeEventListener('change', read);
+  }, []);
+
+  useEffect(() => {
+    if (!looping) return;
+    const timer = setTimeout(() => setSelected((current) => (current + 1) % steps.length), STEP_MS);
+    return () => clearTimeout(timer);
+  }, [looping, selected]);
+
+  // The chips travel in pixels, so a resized card has to re-measure. Width only: the
+  // height changes while the status text reflows, and that must not restart the step.
+  useEffect(() => {
+    const rail = flow.current;
+    if (!rail) return;
+    const observer = new ResizeObserver(() => {
+      if (rail.clientWidth === width.current) return;
+      width.current = rail.clientWidth;
+      setMeasured(rail.clientWidth);
+    });
+    observer.observe(rail);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const motion = gsap.matchMedia();
@@ -42,9 +112,11 @@ export default function DealPreview() {
 
     motion.add('(prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine)', () => {
       const surface = stage.current;
-      const object = sculpture.current;
+      const object = flow.current;
       if (!surface || !object) return;
 
+      // Gentler than a decorative tilt: this layer now carries the explanation, and a
+      // diagram leaning 30 degrees is harder to read, not more alive.
       const tiltX = gsap.quickTo(object, 'rotationX', { duration: 0.65, ease: 'power3.out' });
       const tiltY = gsap.quickTo(object, 'rotationY', { duration: 0.65, ease: 'power3.out' });
 
@@ -53,8 +125,8 @@ export default function DealPreview() {
           ? event.currentTarget.getBoundingClientRect()
           : null;
         if (!bounds) return;
-        tiltX((0.5 - (event.clientY - bounds.top) / bounds.height) * 28);
-        tiltY(((event.clientX - bounds.left) / bounds.width - 0.5) * 36);
+        tiltX((0.5 - (event.clientY - bounds.top) / bounds.height) * 9);
+        tiltY(((event.clientX - bounds.left) / bounds.width - 0.5) * 13);
       }
 
       function reset() {
@@ -73,42 +145,128 @@ export default function DealPreview() {
     return () => motion.revert();
   }, []);
 
+  // One timeline per beat. Each chip is told where it comes from, so looping back to the
+  // first step never reads as the money sliding backwards out of the seller's hands.
   useLayoutEffect(() => {
-    if (!hasChanged.current || !content.current || !orbit.current) return;
+    const rail = flow.current;
+    const bill = money.current;
+    const goods = item.current;
+    if (!rail || !bill || !goods) return;
 
+    const hop = rail.clientWidth / 3;
+    const at = (node: number) => hop * (node + 0.5);
+    const place = { xPercent: -50, yPercent: -50 };
+
+    const motion = gsap.matchMedia();
+    motion.add('(prefers-reduced-motion: no-preference)', () => {
+      const travel = gsap.timeline({ defaults: { duration: 0.95, ease: 'power3.inOut' } });
+
+      if (selected === 0) {
+        // Top of the loop: everything snaps back into place and only the payment travels.
+        travel
+          .set(goods, { ...place, x: at(steps[0].item), opacity: 1, scale: 1 })
+          .fromTo(
+            bill,
+            { ...place, x: at(0), opacity: 0, scale: 0.72 },
+            { x: at(steps[0].money), opacity: 1, scale: 1, ease: 'back.out(1.5)' },
+            0,
+          );
+      } else if (selected === 1) {
+        // Nothing moves while they agree. That stillness is the point: the money is held
+        // and the product is still in the seller's hands until both of them press. The
+        // product recedes so it stops reading as a third button next to the two halves.
+        travel
+          .set(bill, { ...place, x: at(step.money) })
+          .set(goods, { ...place, x: at(step.item) }, 0)
+          .to(goods, { opacity: 0.6, scale: 0.88, duration: 0.35, ease: 'power2.out' }, 0);
+      } else {
+        // The moment the whole product exists for: both change hands at once.
+        travel
+          .set(goods, { opacity: 1, scale: 1 }, 0)
+          .fromTo(bill, { ...place, x: at(steps[1].money) }, { x: at(step.money) }, 0)
+          .fromTo(goods, { ...place, x: at(steps[1].item) }, { x: at(step.item) }, 0)
+          .to([bill, goods], { scale: 1.07, duration: 0.17, yoyo: true, repeat: 1, ease: 'power2.out' }, 0.82);
+      }
+
+      return () => travel.kill();
+    });
+
+    motion.add('(prefers-reduced-motion: reduce)', () => {
+      gsap.set(bill, { ...place, x: at(step.money), opacity: 1, scale: 1 });
+      gsap.set(goods, { ...place, x: at(step.item), opacity: 1, scale: 1 });
+    });
+
+    return () => motion.revert();
+  }, [selected, step.money, step.item, measured]);
+
+  useLayoutEffect(() => {
+    if (!content.current) return;
     const motion = gsap.matchMedia();
     motion.add('(prefers-reduced-motion: no-preference)', () => {
       gsap.fromTo(content.current, { y: 7, opacity: 0.45 }, {
         y: 0, opacity: 1, duration: 0.32, ease: 'power2.out', clearProps: 'transform,opacity',
-      });
-      gsap.fromTo(orbit.current, { rotationZ: selected === 1 ? 20 : -20, scale: 0.94 }, {
-        rotationZ: 0, scale: 1, duration: 0.85, ease: 'elastic.out(1, 0.7)',
       });
     });
     return () => motion.revert();
   }, [selected]);
 
   return (
-    <section className="preview" id="demo" tabIndex={-1} aria-labelledby="demo-title">
+    <section
+      className="preview"
+      id="demo"
+      tabIndex={-1}
+      aria-labelledby="demo-title"
+      onPointerEnter={() => setHeld(true)}
+      onPointerLeave={() => setHeld(false)}
+      onFocusCapture={() => setHeld(true)}
+      onBlurCapture={() => setHeld(false)}
+    >
       <div className="preview-stage" data-step={selected} ref={stage}>
         <div className="preview-bar">
-          <h2 id="demo-title">Simulación del trato</h2>
+          <h2 id="demo-title">Simulación: trato en persona</h2>
           <span>Sin plata real</span>
         </div>
-        <div className="sculpture" ref={sculpture} aria-hidden="true">
-          <div className="sculpture-orbit" ref={orbit}>
-            <GlassRing />
-            <GlassRing second />
+
+        <div className="flow" ref={flow} aria-hidden="true">
+          <div className="flow-chip flow-chip-money" ref={money}>$45.000</div>
+
+          <div className="flow-nodes" data-step={selected}>
+            {nodes.map((name, index) => (
+              <div key={name} className="flow-node" data-active={step.active.includes(index)}>
+                <span className="flow-dot" />
+                <small>{name}</small>
+              </div>
+            ))}
           </div>
+
+          <div className="flow-chip flow-chip-item" ref={item}>
+            <Image src="/demo-headphones.webp" alt="" width={26} height={26} />
+          </div>
+
+          {/* Both fills grow towards the centre: only the overlap closes the deal
+              (docs/decisions/0004, rule 2). Keyed so the fill restarts on every pass. */}
+          {step.hold && (
+            <div className="flow-hold" key={selected}>
+              <span className="flow-hold-side" data-side="left">
+                <span className="flow-hold-fill" />
+                <small>comprador</small>
+              </span>
+              <span className="flow-hold-side" data-side="right">
+                <span className="flow-hold-fill" />
+                <small>vendedor</small>
+              </span>
+            </div>
+          )}
         </div>
       </div>
+
       <div className="preview-body">
         <div className="preview-item">
           <Image src="/demo-headphones.webp" alt="" width={42} height={42} />
-          <strong>Beat trap con licencia</strong>
+          <strong>Audífonos con cancelación de ruido</strong>
           <span>$45.000</span>
         </div>
-        <div className="preview-status" aria-live="polite" ref={content}>
+        <div className="preview-status" aria-live={pinned ? 'polite' : 'off'} ref={content}>
           <span className="status-symbol" aria-hidden="true">{step.symbol}</span>
           <div>
             <strong>{step.status}</strong>
@@ -117,11 +275,15 @@ export default function DealPreview() {
         </div>
         <div className="step-controls" role="group" aria-label="Etapas del trato de ejemplo">
           {steps.map(({ label }, index) => (
-            <button key={label} type="button" aria-pressed={index === selected} onClick={() => {
-              hasChanged.current = true;
-              setSelected(index);
-            }}>
+            <button key={label} type="button" aria-pressed={index === selected} onClick={() => choose(index)}>
               {label}
+              {index === selected && !pinned && !still && (
+                <span
+                  key={selected}
+                  className="step-progress"
+                  style={{ animationDuration: `${STEP_MS}ms`, animationPlayState: held ? 'paused' : 'running' }}
+                />
+              )}
             </button>
           ))}
         </div>

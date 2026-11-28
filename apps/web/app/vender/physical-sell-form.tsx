@@ -144,7 +144,7 @@ export function PhysicalSellForm() {
         {STEP_LABEL[step]}
       </button>
       <small className="muted">
-        El comprador paga al reservar y la plata queda protegida. Se te paga cuando, en el encuentro, confirma que recibió el producto.
+        Te pagamos cuando el comprador confirma en el encuentro.
       </small>
     </form>
   );

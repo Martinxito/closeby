@@ -6,6 +6,34 @@
 1. **First deploy covers digital orders only:** `init_config`, `create_order`, `fund`, `open_delivery`, `buyer_cancel`, `confirm_handover`, `refund_after_deadline`, `release_after_deadline`. Physical-only instructions are decided at the Saturday 13:00 sync. `create_order` still takes `kind`, so adding them later does not break the web.
 2. **The web creates the buyer's and seller's USDC token accounts** (associated token accounts) in the same transaction, with the idempotent ATA instruction, before the program instruction. The program only validates them (owner and mint); it does not create them.
 
+---
+
+## ⚠️ Amendment, 28 Nov 2026 — needs Aaron's agreement
+
+Everything below this block is the agreement as accepted on 28 Nov at 00:45. Two rows of it
+have since changed, by [decision 0009](decisions/0009-release-takes-both-signatures.md).
+This is a **breaking change to the program** (the IDL loses an instruction and
+`confirm_handover` gains an account), so it needs the program owners to agree before the
+upgrade goes out, the same way the original did.
+
+| Instruction | Was | Is now |
+| --- | --- | --- |
+| `confirm_handover` | signer: **buyer** | signers: **buyer and seller**, both on the same transaction. Accounts `caller` → `buyer`, plus a new `seller` signer. Rules unchanged otherwise; `NotSeller` if the second signer is not the recorded seller. |
+| `release_after_deadline` | pays the seller after the review window, anyone can trigger | **removed.** Nothing pays the seller on a timer. |
+
+What that costs, stated plainly: once a digital order is `Delivered`, the only instruction
+that moves its money is `confirm_handover`. If either side never signs, the vault keeps the
+money and no instruction can release it. `digital_review_secs` and `release_deadline` are
+still written at `open_delivery`, but nothing acts on them for digital orders any more.
+Refunds (`buyer_cancel`, `refund_after_deadline`) are unchanged and still only apply before
+the file is unlocked.
+
+Required failing tests, added to the list at the bottom:
+
+- `confirm_handover` signed by only one of the two (the transaction never reaches the program).
+- `confirm_handover` where the second signer is not the recorded seller (`NotSeller`).
+- A `Delivered` order past the old review window: nothing moves, the vault still holds the money.
+
 Plan and owners: [program-plan.md](program-plan.md).
 
 The original spec (in-person sales) is in the old `CLAUDE.md`, commit `7437880`. Everything there stays valid for in-person orders. This document lists what changes so the same program also handles **digital goods, which are now the primary demo flow** ([decisions/0002](decisions/0002-digital-goods-primary.md)).

@@ -8,11 +8,15 @@
 //!   create_order ─► Created ─fund─► Funded ─open_delivery─► Delivered ─confirm_handover─► Released
 //!                                     ├─buyer_cancel─────────► Refunded   (before unlocking)
 //!                                     └─refund_after_deadline► Refunded   (claim window over)
-//!                                                   Delivered ─release_after_deadline─► Released
-//!                                                                         (review window over)
 //!
 //! Unlocking the file (open_delivery) is the point of no return: a downloaded file cannot
 //! be returned, so there is no refund after it.
+//!
+//! `confirm_handover` takes **both** signatures, buyer and seller, and it is the only way
+//! the seller is paid (docs/decisions/0009-release-takes-both-signatures.md). Nothing pays
+//! them on a timer. Once the file is unlocked, a side that never signs leaves the money in
+//! the vault for good: no instruction can move it after that. That is the accepted cost of
+//! making the agreement itself the thing the chain checks.
 //!
 //! Fees: users hold no SOL. Our server's fee payer pays every transaction fee and the rent
 //! of new accounts (`payer` in create_order). Buyer and seller only sign as themselves.
@@ -86,9 +90,10 @@ pub mod closeby_escrow {
         instructions::refund::handle_buyer_cancel(ctx)
     }
 
-    /// The buyer presses "Recibí el archivo" (digital) or "Recibí el producto"
-    /// (in-person, after the seller accepted the meeting): the seller is paid.
-    pub fn confirm_handover(ctx: Context<Release>) -> Result<()> {
+    /// Buyer and seller close the deal together: both sign this one transaction and the
+    /// seller is paid. Neither side can do it alone, and nothing else pays the seller
+    /// (docs/decisions/0009-release-takes-both-signatures.md).
+    pub fn confirm_handover(ctx: Context<ConfirmHandover>) -> Result<()> {
         instructions::release::handle_confirm_handover(ctx)
     }
 
@@ -99,11 +104,8 @@ pub mod closeby_escrow {
         instructions::refund::handle_refund_after_deadline(ctx)
     }
 
-    /// The buyer unlocked the file and stayed silent past the review window: the seller
-    /// is paid. Anyone can trigger it, but the money only ever goes to the seller.
-    pub fn release_after_deadline(ctx: Context<Release>) -> Result<()> {
-        instructions::release::handle_release_after_deadline(ctx)
-    }
+    // There is no release_after_deadline any more: silence never pays the seller, because
+    // the seller's signature is what pays them (decision 0009).
 
     // --- In-person orders (docs/in-person-proposal.md) -------------------------------
 

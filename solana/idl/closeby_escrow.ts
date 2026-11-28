@@ -245,8 +245,9 @@ export type ClosebyEscrow = {
     {
       "name": "confirmHandover",
       "docs": [
-        "The buyer presses \"Recibí el archivo\" (digital) or \"Recibí el producto\"",
-        "(in-person, after the seller accepted the meeting): the seller is paid."
+        "Buyer and seller close the deal together: both sign this one transaction and the",
+        "seller is paid. Neither side can do it alone, and nothing else pays the seller",
+        "(docs/decisions/0009-release-takes-both-signatures.md)."
       ],
       "discriminator": [
         208,
@@ -260,10 +261,15 @@ export type ClosebyEscrow = {
       ],
       "accounts": [
         {
-          "name": "caller",
+          "name": "buyer",
           "docs": [
-            "confirm_handover: must be the buyer. release_after_deadline: anyone."
+            "Both sides sign the same transaction. Neither can close the deal without the other,",
+            "and no server stands between them: this is checked here, on-chain."
           ],
+          "signer": true
+        },
+        {
+          "name": "seller",
           "signer": true
         },
         {
@@ -390,7 +396,7 @@ export type ClosebyEscrow = {
         {
           "name": "sellerToken",
           "docs": [
-            "Must belong to the recorded seller: the caller cannot redirect the payment."
+            "Must belong to the recorded seller: a signature cannot redirect the payment."
           ],
           "writable": true
         },
@@ -1756,165 +1762,6 @@ export type ClosebyEscrow = {
           "name": "buyerToken",
           "docs": [
             "Must belong to the recorded buyer: the caller cannot redirect the refund."
-          ],
-          "writable": true
-        },
-        {
-          "name": "tokenProgram",
-          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
-        }
-      ],
-      "args": []
-    },
-    {
-      "name": "releaseAfterDeadline",
-      "docs": [
-        "The buyer unlocked the file and stayed silent past the review window: the seller",
-        "is paid. Anyone can trigger it, but the money only ever goes to the seller."
-      ],
-      "discriminator": [
-        2,
-        177,
-        21,
-        56,
-        128,
-        99,
-        102,
-        98
-      ],
-      "accounts": [
-        {
-          "name": "caller",
-          "docs": [
-            "confirm_handover: must be the buyer. release_after_deadline: anyone."
-          ],
-          "signer": true
-        },
-        {
-          "name": "order",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  111,
-                  114,
-                  100,
-                  101,
-                  114
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "order.seller",
-                "account": "order"
-              },
-              {
-                "kind": "account",
-                "path": "order.orderId",
-                "account": "order"
-              }
-            ]
-          }
-        },
-        {
-          "name": "mint"
-        },
-        {
-          "name": "vault",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "account",
-                "path": "order"
-              },
-              {
-                "kind": "const",
-                "value": [
-                  6,
-                  221,
-                  246,
-                  225,
-                  215,
-                  101,
-                  161,
-                  147,
-                  217,
-                  203,
-                  225,
-                  70,
-                  206,
-                  235,
-                  121,
-                  172,
-                  28,
-                  180,
-                  133,
-                  237,
-                  95,
-                  91,
-                  55,
-                  145,
-                  58,
-                  140,
-                  245,
-                  133,
-                  126,
-                  255,
-                  0,
-                  169
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "mint"
-              }
-            ],
-            "program": {
-              "kind": "const",
-              "value": [
-                140,
-                151,
-                37,
-                143,
-                78,
-                36,
-                137,
-                241,
-                187,
-                61,
-                16,
-                41,
-                20,
-                142,
-                13,
-                131,
-                11,
-                90,
-                19,
-                153,
-                218,
-                255,
-                16,
-                132,
-                4,
-                142,
-                123,
-                216,
-                219,
-                233,
-                248,
-                89
-              ]
-            }
-          }
-        },
-        {
-          "name": "sellerToken",
-          "docs": [
-            "Must belong to the recorded seller: the caller cannot redirect the payment."
           ],
           "writable": true
         },

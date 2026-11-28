@@ -5,15 +5,19 @@ import { useState, type FormEvent } from 'react';
 import { sendEscrowAction } from '@/lib/escrow/client';
 import { EscrowError } from '@/lib/escrow/types';
 import { clpToUsdcUnits, formatClp, formatFileSize } from '@/lib/format';
+import { PREVIEW_SECONDS, buildPreview, previewKind } from '@/lib/preview';
+import { sha256Hex, upload } from '@/lib/upload';
 import { useWallet } from '@/lib/wallet';
 import { prepareSale, publishSale } from './actions';
+import { AssetReadiness, type Readiness } from './asset-readiness';
 import { UserError, friendlyMessage } from '@/lib/user-error';
 
-type Step = 'idle' | 'uploading' | 'reserving' | 'publishing';
+type Step = 'idle' | 'preview' | 'uploading' | 'reserving' | 'publishing';
 
 const STEP_LABEL: Record<Step, string> = {
   idle: 'Publicar venta',
-  uploading: 'Subiendo tu archivo…',
+  preview: 'Preparando la vista previa…',
+  uploading: 'Subiendo tu activo digital…',
   reserving: 'Creando tu venta protegida…',
   publishing: 'Publicando…',
 };
@@ -21,8 +25,8 @@ const STEP_LABEL: Record<Step, string> = {
 export function SellForm() {
   const wallet = useWallet();
   const router = useRouter();
+  const [readiness, setReadiness] = useState<Readiness>('on-demand');
   const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<File | null>(null);
   const [price, setPrice] = useState('');
   const [step, setStep] = useState<Step>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -51,15 +55,15 @@ export function SellForm() {
     setError(null);
 
     try {
-      // 0. The preview is public, so it must not be the file being sold. The server checks
-      //    this again after upload; checking here first avoids a useless upload.
-      setStep('uploading');
+      // 0. The preview is made from the asset itself: two thirds of its size with nearest
+      //    neighbour, the Closeby mark burned in, and only the first seconds of a sound or a
+      //    video. Nothing to upload by hand, and nothing that can be the whole file.
+      setStep('preview');
       const contentHashPromise = sha256Hex(file);
-      if (preview && (await sha256Hex(preview)) === (await contentHashPromise)) {
-        throw new UserError('La vista previa no puede ser el archivo completo: cualquiera podría descargarlo sin pagar. Sube solo una muestra.');
-      }
+      const preview = await buildPreview(file);
 
       // 1. Deal ID and one-time upload links.
+      setStep('uploading');
       const prepared = await prepareSale({
         file: { name: file.name, size: file.size },
         preview: preview ? { name: preview.name, size: preview.size, type: preview.type } : null,
@@ -128,27 +132,30 @@ export function SellForm() {
         />
       </label>
 
-      <label className="field">
-        <span>Archivo que vendes</span>
-        <input type="file" required onChange={(e) => setFile(e.target.files?.[0] ?? null)} disabled={busy} />
-        <small>
-          {file ? `${file.name} · ${formatFileSize(file.size)}` : 'Hasta 50 MB. El comprador lo recibe solo después de pagar.'}
-        </small>
-      </label>
+      <AssetReadiness
+        value={readiness}
+        onChange={(next) => {
+          setReadiness(next);
+          if (next === 'on-demand') setFile(null);
+        }}
+        disabled={busy}
+      />
 
-      <label className="field">
-        <span>Vista previa (opcional)</span>
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp,audio/mpeg,audio/mp4,video/mp4,application/pdf"
-          onChange={(e) => setPreview(e.target.files?.[0] ?? null)}
-          disabled={busy}
-        />
-        <small>
-          <strong>Cualquiera puede ver y descargar la vista previa.</strong> Sube solo una muestra: un trozo del audio, la imagen
-          con marca de agua o la primera página. Nunca el archivo completo.
-        </small>
-      </label>
+      {readiness === 'ready' ? (
+        <label className="field">
+          <span>Activo digital que vendes</span>
+          <input type="file" required onChange={(e) => setFile(e.target.files?.[0] ?? null)} disabled={busy} />
+          <small>
+            {file ? `${file.name} · ${formatFileSize(file.size)}` : 'Hasta 50 MB. El comprador lo recibe solo después de pagar.'}
+          </small>
+          {file && <small className="muted">{previewNote(file)}</small>}
+        </label>
+      ) : (
+        <p className="notice">
+          Publicas ahora y el comprador paga antes de que empieces. Subes el activo cuando esté listo.{' '}
+          <strong>Todavía no está disponible.</strong>
+        </p>
+      )}
 
       {error && (
         <p className="error" role="alert">
@@ -159,28 +166,21 @@ export function SellForm() {
       <button className="button button-primary" type="submit" disabled={busy || !file || priceClp < 1000}>
         {STEP_LABEL[step]}
       </button>
-      <small className="muted">
-        Tu plata queda protegida: el comprador paga antes de recibir el archivo y se te paga cuando confirma.
-      </small>
+      <small className="muted">Te pagamos cuando el comprador confirma.</small>
     </form>
   );
 }
 
-async function sha256Hex(file: File): Promise<string> {
-  // crypto.subtle only exists on HTTPS or localhost: test from a phone on the Vercel URL.
-  if (!globalThis.crypto?.subtle) {
-    throw new UserError('Abre Closeby desde su dirección segura (https) para publicar.');
+/** What we will show to anyone who opens the link, so there are no surprises later. */
+function previewNote(file: File): string {
+  switch (previewKind(file.type)) {
+    case 'image':
+      return 'Mostramos una vista previa con menos detalle y nuestro logo encima. El original solo lo recibe quien paga.';
+    case 'audio':
+      return `Mostramos los primeros ${PREVIEW_SECONDS} segundos con nuestro sonido encima. El original solo lo recibe quien paga.`;
+    case 'video':
+      return `Mostramos los primeros ${PREVIEW_SECONDS} segundos, con menos detalle, nuestro logo y nuestro sonido encima. El original solo lo recibe quien paga.`;
+    default:
+      return 'Este tipo de archivo se publica sin vista previa: el comprador decide por el título y la descripción.';
   }
-  const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
-
-async function upload(url: string, file: File): Promise<void> {
-  const response = await fetch(url, {
-    method: 'PUT',
-    headers: { 'Content-Type': file.type || 'application/octet-stream' },
-    body: file,
-  });
-  if (!response.ok) throw new UserError('No pudimos subir el archivo. Revisa tu conexión e intenta de nuevo.');
-}
-

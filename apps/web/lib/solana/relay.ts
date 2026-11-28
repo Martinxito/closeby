@@ -42,6 +42,35 @@ export async function prepareSponsored(instructions: TransactionInstruction[], u
 
 export class RelayError extends Error {}
 
+/**
+ * Sends a transaction whose user signatures were collected one at a time, from different
+ * phones (decision 0009). `unsignedBase64` is exactly what prepareSponsored returned; each
+ * signature was already checked against that same message before being kept, so all this
+ * does is put them back in their slots and add the fee payer's.
+ */
+export async function submitCosigned(
+  unsignedBase64: string,
+  signatures: { signer: PublicKey; signature: Uint8Array }[],
+): Promise<string> {
+  let tx: VersionedTransaction;
+  try {
+    tx = VersionedTransaction.deserialize(Buffer.from(unsignedBase64, 'base64'));
+  } catch {
+    throw new RelayError('Invalid transaction.');
+  }
+
+  const keys = tx.message.staticAccountKeys;
+  for (const { signer, signature } of signatures) {
+    const index = keys.findIndex((k) => k.equals(signer));
+    if (index < 0 || index >= tx.message.header.numRequiredSignatures) {
+      throw new RelayError('A collected signature does not belong to this transaction.');
+    }
+    tx.signatures[index] = Buffer.from(signature);
+  }
+
+  return send(tx);
+}
+
 export async function submitSponsored(signedBase64: string, ticket: string, user: PublicKey): Promise<string> {
   let tx: VersionedTransaction;
   try {
@@ -50,11 +79,15 @@ export async function submitSponsored(signedBase64: string, ticket: string, user
     throw new RelayError('Invalid transaction.');
   }
 
-  const feePayer = getFeePayer();
-  const check = verifyUserSignedTransaction(tx, ticket, feePayer.publicKey, user);
+  const check = verifyUserSignedTransaction(tx, ticket, getFeePayer().publicKey, user);
   if (!check.ok) throw new RelayError(check.reason);
 
-  tx.sign([feePayer]);
+  return send(tx);
+}
+
+/** Adds the fee payer's signature, sends, and waits for the cluster to confirm. */
+async function send(tx: VersionedTransaction): Promise<string> {
+  tx.sign([getFeePayer()]);
   const connection = getConnection();
   const signature = await connection.sendRawTransaction(tx.serialize(), { maxRetries: 3 });
 

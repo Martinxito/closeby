@@ -94,6 +94,33 @@ export async function saveVenue(dealId: string, venue: string): Promise<void> {
   if (error) throw new Error(`Could not save the venue of ${dealId}: ${error.message}`);
 }
 
+/** The finished asset of an on-demand deal (docs/on-demand-proposal.md, step 3). */
+export type DeliveredAsset = {
+  content_hash: string;
+  file_path: string;
+  file_name: string;
+  file_size: number;
+  file_type: string;
+};
+
+/**
+ * Fills in the asset of an on-demand deal. `is('content_hash', null)` means it only ever
+ * fills an empty row: a delivered asset is never replaced, so the hash the buyer saw
+ * cannot change under them. Returns false when there was nothing to fill.
+ */
+export async function attachDealContent(dealId: string, asset: DeliveredAsset): Promise<boolean> {
+  const { data, error } = await getSupabase()
+    .from('deals')
+    .update(asset)
+    .eq('deal_id', dealId)
+    .eq('kind', 'digital')
+    .is('content_hash', null)
+    .select('deal_id');
+
+  if (error) throw new Error(`Could not attach the asset of ${dealId}: ${error.message}`);
+  return (data?.length ?? 0) > 0;
+}
+
 /** Saves the AI note about a digital deal's file (needs migration 0005). */
 export async function saveFileCheck(dealId: string, check: FileCheck): Promise<void> {
   const { error } = await getSupabase().from('deals').update({ file_check: check }).eq('deal_id', dealId).eq('kind', 'digital');

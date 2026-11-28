@@ -1,6 +1,6 @@
 # Closeby
 
-**Sell a file to a stranger without either side having to trust the other.** The buyer pays first, the money waits in a Solana escrow that nobody can touch, and the seller is paid the moment the buyer presses one button: *"Recibí el archivo"*. If something goes wrong, fixed on-chain rules send the money back. Users log in like any app, see prices in Chilean pesos, and never see a wallet, a seed phrase or a gas fee.
+**Sell a file to a stranger without either side having to trust the other.** The buyer pays first, the money waits in a Solana escrow that nobody can touch, and the seller is paid the moment buyer and seller hold their own button together for three seconds — the program takes both signatures, so neither can close the deal alone. If something goes wrong, fixed on-chain rules send the money back. Users log in like any app, see prices in Chilean pesos, and never see a wallet, a seed phrase or a gas fee.
 
 Built for the **Dev3pack Hackathon (Solana)**, Santiago hub, 27–29 November 2026.
 
@@ -25,7 +25,7 @@ Today they solve it with trust, screenshots of transfers, or by not selling at a
 
 - **Sellers** of digital goods (producers, photographers, designers, analysts) who want to get paid for every file they deliver.
 - **Buyers** who want a refund guarantee until they actually have the file.
-- Both of them **without crypto knowledge**: a normal login, prices in CLP, one button to close the deal.
+- Both of them **without crypto knowledge**: a normal login, prices in CLP, and one gesture made by the two of them to close the deal.
 
 ## How it works
 
@@ -35,7 +35,7 @@ Today they solve it with trust, screenshots of transfers, or by not selling at a
 2. **The seller shares a link** (or QR) to `/deals/[dealId]`.
 3. **The buyer pays** (`fund`): the exact price moves into a vault owned by the order's PDA. Until they unlock the file, they can cancel and get everything back.
 4. **The buyer unlocks the file** (`open_delivery`): the point of no return, confirmed on screen first. Only now does our server hand them a 5-minute download link.
-5. **The buyer presses "Recibí el archivo"** (`confirm_handover`): the vault pays the seller. Done.
+5. **Both close it together**: buyer and seller each hold their own button, and the deal closes only if the two presses overlap for three seconds ([decision 0008](docs/decisions/0008-every-deal-closes-together.md)). Our server times the overlap, then both wallets sign the same `confirm_handover` transaction ([decision 0009](docs/decisions/0009-release-takes-both-signatures.md)) and the vault pays the seller. Done.
 
 The rules that keep money from getting stuck:
 
@@ -43,7 +43,7 @@ The rules that keep money from getting stuck:
 | --- | --- | --- |
 | Buyer cancels before unlocking | Full refund to the buyer | Buyer |
 | Buyer paid but never unlocked within 10 min (demo window) | Full refund to the buyer | **Anyone** |
-| Buyer unlocked the file and stayed silent for 5 min (demo window) | Seller is paid | **Anyone** |
+| Buyer unlocked the file and one side never signs | Nobody is paid: the vault keeps the money ([decision 0009](docs/decisions/0009-release-takes-both-signatures.md)) | — |
 | Buyer unlocked the file and is unhappy | No refund in this version: unlocking is the point of no return, and the preview exists so the buyer can judge first | — |
 
 Whoever triggers a deadline action, the money only ever goes to the recorded buyer or seller, never to the caller.
@@ -67,11 +67,10 @@ Source in [`solana/programs/closeby_escrow/src`](solana/programs/closeby_escrow/
 | `fund` | Buyer | `Created`, buyer ≠ seller | Price → vault; claim deadline starts; `Funded` |
 | `open_delivery` | Buyer | `Funded`, before the claim deadline | Review deadline starts; `Delivered` |
 | `buyer_cancel` | Buyer | `Funded` (not yet unlocked) | Vault → buyer; `Refunded` |
-| `confirm_handover` | Buyer | `Delivered` | Vault → seller; `Released` |
+| `confirm_handover` | **Buyer and seller, both** | `Delivered` | Vault → seller; `Released` |
 | `refund_after_deadline` | Anyone | `Funded`, claim deadline passed | Vault → buyer; `Refunded` |
-| `release_after_deadline` | Anyone | `Delivered`, review deadline passed | Vault → seller; `Released` |
 
-Every rule is a `require!` with a custom error (`NotBuyer`, `ClaimWindowClosed`, `DeadlineNotReached`, `WrongMint`, `WrongTokenAccount`…), every state change emits an event, token movements use checked transfers, and payout accounts are validated against the recorded buyer or seller. **48 tests** (27 digital, 17 in-person, 4 for the web client) cover the happy paths, every refund, the review-window payout and every case that must fail, asserting that failed operations leave balances unchanged ([`solana/tests`](solana/tests)).
+Every rule is a `require!` with a custom error (`NotBuyer`, `ClaimWindowClosed`, `DeadlineNotReached`, `WrongMint`, `WrongTokenAccount`…), every state change emits an event, token movements use checked transfers, and payout accounts are validated against the recorded buyer or seller. **49 tests** (28 digital, 17 in-person, 4 for the web client) cover the happy paths, every refund, each side trying to close the deal alone, and every case that must fail, asserting that failed operations leave balances unchanged ([`solana/tests`](solana/tests)).
 
 ### Invisible wallet and fees paid by us
 
@@ -82,6 +81,8 @@ Users never hold SOL and never see a signing pop-up:
 - **Client**: [`solana/client`](solana/client) builds every instruction from the IDL (`accountsStrict`) and reads orders in the web's shape; the web uses it from server code only.
 
 One action, end to end: `POST /api/escrow/prepare` → user signs → `POST /api/escrow/submit` → confirmed on Devnet → the page re-reads the order on-chain. A wallet callback alone is never shown as "paid".
+
+Closing a deal is the one action with two signers, so it goes through `/api/deals/[dealId]/release` instead: the server builds the transaction once, each phone signs that same one, and the server adds the fee payer's signature and sends it once both are in.
 
 ### Why Solana
 
@@ -94,7 +95,7 @@ Sub-cent fees make a $5.000 CLP sale viable, finality in about a second makes "p
 - **Web**: Next.js 16 (App Router) in [`apps/web`](apps/web), mobile first, Chilean Spanish, no crypto words on screen.
 - **Off-chain data**: Supabase for titles, prices, previews and the files themselves. The browser never talks to the database: only server code, with the secret key ([decision 0001](docs/decisions/0001-supabase-server-only.md)). Files are uploaded straight to private storage with one-time signed URLs, and the server re-hashes them and compares with the order's on-chain hash before publishing.
 - **On-chain**: the escrow program on Devnet, with our own 6-decimal SPL token as test USDC.
-- **Server checks**: who is calling comes from a verified session token, never from an address in the request; downloads go only to the order's on-chain buyer after `open_delivery`; a preview identical to the file is rejected.
+- **Server checks**: who is calling comes from a verified session token, never from an address in the request; downloads go only to the order's on-chain buyer after `open_delivery`; a preview identical to the file is rejected; and the release is refused until both sides have held their button together, which the program cannot see on its own.
 
 ## Tracks and partner integrations
 
@@ -109,7 +110,7 @@ Sub-cent fees make a $5.000 CLP sale viable, finality in about a second makes "p
 
 Closeby is a **payment primitive**: a two-party escrow where settlement is enforced by the program, not by a company holding the money.
 
-- **Funds move only by rule**: buyer → vault on `fund`, vault → seller on `confirm_handover` or after the review window, vault → buyer on `buyer_cancel` or after the claim window. There is no admin withdrawal and no instruction that sends money to the caller ([`instructions/release.rs`](solana/programs/closeby_escrow/src/instructions/release.rs), [`instructions/refund.rs`](solana/programs/closeby_escrow/src/instructions/refund.rs), [`rules.rs`](solana/programs/closeby_escrow/src/rules.rs)). On Devnet the program is still upgradeable by the team; before real money its upgrade authority would be moved to a multisig or revoked.
+- **Funds move only by rule**: buyer → vault on `fund`, vault → seller on `confirm_handover` and nothing else, which takes both signatures, vault → buyer on `buyer_cancel` or after the claim window. There is no admin withdrawal and no instruction that sends money to the caller ([`instructions/release.rs`](solana/programs/closeby_escrow/src/instructions/release.rs), [`instructions/refund.rs`](solana/programs/closeby_escrow/src/instructions/refund.rs), [`rules.rs`](solana/programs/closeby_escrow/src/rules.rs)). On Devnet the program is still upgradeable by the team; before real money its upgrade authority would be moved to a multisig or revoked.
 - **Money is never stuck**: every funded state has a deadline that anyone can execute, so settlement does not depend on either party staying online.
 - **Accessible**: sub-cent fees, paid by our relay so users need no SOL ([`apps/web/lib/solana/relay.ts`](apps/web/lib/solana/relay.ts)); prices shown in CLP; checked SPL transfers of a USDC-like token.
 - **Composable**: the order and vault are PDAs any client can read, and the IDL is published ([`solana/idl/closeby_escrow.json`](solana/idl/closeby_escrow.json)).
@@ -157,7 +158,7 @@ On the live demo (or locally), with two browsers, for example a normal and a pri
 
 1. **Buyer window**: press **Entrar** on the home page, then **Cargar saldo de prueba** (500 test USDC ≈ $475.000 CLP; no real money).
 2. **Seller window**: press **Entrar**, go to **Vender**, upload a file and a short preview, set a price and publish. Copy the link.
-3. **Buyer window**: open the link and press **Comprar con pago protegido**, then **Desbloquear archivo**, **Descargar archivo** and **Recibí el archivo: pagar al vendedor**.
+3. **Buyer window**: open the link and press **Comprar con pago protegido**, then **Desbloquear archivo** and **Descargar archivo**. To close it, buyer and seller hold their button at the same time for three seconds, each in their own window.
 4. **Seller window**: the sale page updates by itself to "✅ Te pagaron".
 5. Press **Ver comprobante** to open the transaction on Solana Explorer (Devnet).
 
@@ -173,7 +174,7 @@ cp apps/web/.env.example apps/web/.env.local   # then fill it in, see below
 pnpm --filter @closeby/web dev                  # http://localhost:3000
 ```
 
-**Supabase** (once): enable the Data API with `public` exposed, then run these in the SQL Editor, in order: [`0001_deals.sql`](supabase/migrations/0001_deals.sql), [`0002_server_only_access.sql`](supabase/migrations/0002_server_only_access.sql), [`0003_digital_goods.sql`](supabase/migrations/0003_digital_goods.sql), [`0004_in_person.sql`](supabase/migrations/0004_in_person.sql) and [`0005_file_check.sql`](supabase/migrations/0005_file_check.sql).
+**Supabase** (once): enable the Data API with `public` exposed, then run these in the SQL Editor, in order: [`0001_deals.sql`](supabase/migrations/0001_deals.sql), [`0002_server_only_access.sql`](supabase/migrations/0002_server_only_access.sql), [`0003_digital_goods.sql`](supabase/migrations/0003_digital_goods.sql), [`0004_in_person.sql`](supabase/migrations/0004_in_person.sql), [`0005_file_check.sql`](supabase/migrations/0005_file_check.sql), [`0006_confirm_sessions.sql`](supabase/migrations/0006_confirm_sessions.sql), [`0007_generated_previews.sql`](supabase/migrations/0007_generated_previews.sql), [`0008_on_demand_assets.sql`](supabase/migrations/0008_on_demand_assets.sql) and [`0009_release_signatures.sql`](supabase/migrations/0009_release_signatures.sql).
 
 **Environment** (`apps/web/.env.local`, and the same in Vercel for Production and Preview; all server-only except `NEXT_PUBLIC_ESCROW_MODE`):
 
@@ -197,7 +198,7 @@ To create your own fee payer and test mint instead, run `pnpm --filter @closeby/
 
 ```sh
 pnpm --filter @closeby/solana build         # anchor build --arch v0
-pnpm --filter @closeby/solana test          # 48 tests on a local validator
+pnpm --filter @closeby/solana test          # 49 tests on a local validator
 pnpm --filter @closeby/solana smoke:devnet  # create → fund → unlock → confirm on Devnet, users without SOL
 ```
 
