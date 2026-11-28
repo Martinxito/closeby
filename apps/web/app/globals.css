@@ -17,6 +17,9 @@ html { scroll-behavior: smooth; }
 body {
   margin: 0;
   min-width: 0;
+  /* Short pages (the account, a published sale) otherwise end mid-screen and leave a
+     visible seam where the gradient stops. */
+  min-height: 100svh;
   background:
     radial-gradient(ellipse at 86% 16%, #e0dcf8 0%, transparent 43%),
     radial-gradient(ellipse at 15% 37%, #e4f6fc 0%, transparent 46%),
@@ -94,6 +97,21 @@ button:enabled, summary { cursor: pointer; }
 }
 .site-header-inner > .nav-link { margin-right: 0.5rem; }
 .nav-link span { margin-left: 0.22rem; }
+
+/* Account slot. Same footprint logged in, logged out and while the login provider
+   starts, so the header never jumps. */
+.account-slot {
+  min-width: 5.5rem;
+  min-height: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+/* Beats `.nav-link span`, which would add a stray margin on top of the flex gap. */
+.account-slot .account-slot-label { margin: 0; font-size: 0.74rem; font-weight: 400; color: var(--muted); }
 
 .hero {
   display: grid;
@@ -410,6 +428,7 @@ button:enabled, summary { cursor: pointer; }
   .nav-explainer { display: none; }
   .site-header .wordmark { font-size: 1.48rem; }
   .nav-test { font-size: 0.76rem; }
+  .account-slot { min-width: 4.4rem; }
   .preview-status { min-height: 5.2rem; }
 }
 
@@ -445,6 +464,15 @@ button:enabled, summary { cursor: pointer; }
   background: var(--glass);
   box-shadow: var(--shadow);
   backdrop-filter: blur(18px);
+}
+
+/* The account page's subject: the number is the content, not a label. */
+.balance-amount {
+  margin-top: 0.15rem;
+  font-size: clamp(2.1rem, 7vw, 2.9rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
 }
 
 .field { display: flex; flex-direction: column; gap: 0.4rem; font-weight: 700; }
@@ -570,3 +598,31 @@ fieldset.field { margin: 0; padding: 0; border: none; }
   font-weight: 400;
 }
 .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+
+.section-title { margin: 0.75rem 0 0; font-size: 1.15rem; letter-spacing: -0.03em; }
+
+/* Two standalone tiles into the sale form with the kind already chosen. Each one is
+   its own surface, not a row inside the account card: the page should read as having
+   more than one thing in it. They stay square at every width, so no column collapse. */
+.sell-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(0.7rem, 3vw, 1.1rem); }
+.sell-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  aspect-ratio: 1;
+  padding: clamp(0.95rem, 4vw, 1.5rem);
+  border: 1px solid var(--rim);
+  border-radius: 1.4rem;
+  background: var(--glass);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(18px);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 170ms, box-shadow 170ms;
+}
+.sell-tile:hover { transform: translateY(-3px); box-shadow: 0 28px 70px -28px rgba(39, 45, 105, 0.5), inset 0 1px 0 var(--rim); }
+.sell-tile:active { transform: translateY(1px); }
+/* Pushes the title and its line to the bottom, so both tiles align whatever they say. */
+.sell-tile-arrow { align-self: flex-end; margin-bottom: auto; color: var(--accent); font-size: 1.2rem; font-weight: 700; }
+.sell-tile strong { font-size: clamp(1rem, 3.4vw, 1.2rem); letter-spacing: -0.025em; }
+.sell-tile > span:last-child { color: var(--muted); font-size: clamp(0.78rem, 2.6vw, 0.87rem); line-height: 1.4; }

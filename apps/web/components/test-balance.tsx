@@ -6,7 +6,7 @@ import { formatClp } from '@/lib/format';
 import { friendlyMessage } from '@/lib/user-error';
 import { useWallet } from '@/lib/wallet';
 
-/** "Tu saldo" card with the "Cargar saldo de prueba" button. Renders nothing when logged out. */
+/** The account page's panel: balance, test funds and the way out. */
 export function TestBalance() {
   const wallet = useWallet();
   const [balance, setBalance] = useState<Balance | null>(null);
@@ -56,9 +56,9 @@ export function TestBalance() {
     <section className="card stack">
       <div>
         <small className="muted">{wallet.label ? `Hola, ${wallet.label}. Tu saldo` : 'Tu saldo'}</small>
-        <div>
-          <strong>{balance ? formatClp(balance.balanceClp) : '…'}</strong>
-        </div>
+        <p className="balance-amount" aria-live="polite">
+          {balance ? formatClp(balance.balanceClp) : '…'}
+        </p>
       </div>
       {error && (
         <p className="error" role="alert">
@@ -68,7 +68,7 @@ export function TestBalance() {
       <button type="button" className="button" onClick={topUp} disabled={loading}>
         {loading ? 'Cargando…' : 'Cargar saldo de prueba'}
       </button>
-      <small className="muted">Plata de prueba para la demo. No es plata real.</small>
+      <small className="muted">No es plata real.</small>
       <button type="button" className="link-button" onClick={() => wallet.logout()}>
         Salir
       </button>
