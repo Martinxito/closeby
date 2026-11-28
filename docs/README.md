@@ -19,6 +19,7 @@ Start here. This folder is the shared memory of the project: product rules, deci
 | [0002](decisions/0002-digital-goods-primary.md) | Digital goods are the primary flow; in-person sales are secondary | Accepted |
 | [0003](decisions/0003-invisible-wallet.md) | Users never see a wallet: Privy embedded wallet, sponsored fees, one-button confirmation | Accepted |
 | [0004](decisions/0004-ai-file-check.md) | An AI checks the file against the listing before the buyer pays | Accepted |
+| [0005](decisions/0005-reviewer-signs-on-chain.md) | The AI reviewer signs its verdict on Solana with its own identity | Accepted |
 
 ## How to keep this folder useful
 
