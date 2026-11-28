@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { MAX_CHECK_BYTES, buildRequest, checkFile, isCheckable, parseResponse, sha256Hex } from './file-check';
+import { DEFAULT_MODELS, MAX_CHECK_BYTES, buildRequest, checkFile, isCheckable, modelList, parseResponse, sha256Hex } from './file-check';
 
 const file = {
   title: 'Guía de cálculo',
@@ -74,11 +74,11 @@ describe('checkFile', () => {
       verdict: 'mismatch',
       summary: 'Es una imagen, no un PDF.',
       content_hash: sha256Hex(file.bytes),
-      model: 'gemini-flash-latest',
+      model: 'gemini-flash-lite-latest',
       checked_at: '2026-11-28T21:00:00.000Z',
     });
     const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent');
+    expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent');
     expect((init.headers as Record<string, string>)['x-goog-api-key']).toBe('test-key');
   });
 
@@ -88,8 +88,35 @@ describe('checkFile', () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
-  it('throws on HTTP errors so the caller can log them', async () => {
+  it('falls back to the next model when one is overloaded or times out', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('high demand', { status: 503 }))
+      .mockRejectedValueOnce(Object.assign(new Error('timeout'), { name: 'TimeoutError' }))
+      .mockResolvedValueOnce(geminiAnswer({ verdict: 'matches', summary: 'Es la guía prometida.' }));
+    const check = await checkFile(file, { apiKey: 'k', model: 'a, b, c', fetchImpl });
+
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    expect(check?.model).toBe('c');
+  });
+
+  it('throws when every model failed, so the caller can log it', async () => {
     const fetchImpl = vi.fn(async () => new Response('quota', { status: 429 }));
-    await expect(checkFile(file, { apiKey: 'k', fetchImpl })).rejects.toThrow('Gemini answered 429');
+    await expect(checkFile(file, { apiKey: 'k', fetchImpl })).rejects.toThrow('Every Gemini model failed');
+    expect(fetchImpl).toHaveBeenCalledTimes(DEFAULT_MODELS.length);
+  });
+
+  it('stops at once on a non-transient error such as a bad key', async () => {
+    const fetchImpl = vi.fn(async () => new Response('bad key', { status: 400 }));
+    await expect(checkFile(file, { apiKey: 'k', fetchImpl })).rejects.toThrow('Gemini answered 400');
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('modelList', () => {
+  it('reads a comma-separated setting or falls back to the defaults', () => {
+    expect(modelList(' x ,y,, ')).toEqual(['x', 'y']);
+    expect(modelList(undefined)).toEqual(DEFAULT_MODELS);
+    expect(modelList('')).toEqual(DEFAULT_MODELS);
   });
 });
