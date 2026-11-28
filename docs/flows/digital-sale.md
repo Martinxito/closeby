@@ -44,3 +44,4 @@ Show pending, confirmed and failed states distinctly. Never show "paid" from a w
 - Hand out a download URL (`POST /api/deals/[dealId]/download`) only if the on-chain order is `Delivered` or `Released` and the logged-in user's wallet is the order's `buyer`. URLs expire in minutes.
 - The file is never in a public bucket and never in the client bundle.
 - The preview **is** public (anyone can see and save it before paying). The seller is told to upload only a sample, and a preview identical to the file (same SHA-256) is deleted and the sale refused. Audio/video players hide the download button; that is only a deterrent.
+- After publishing, an AI reviews the private file against the title and description and saves a short note for the buyer, tied to the file's SHA-256; the deal page shows it only when that hash equals the deal's `content_hash`. It is advice: it never blocks a sale or moves money ([decision 0004](../decisions/0004-ai-file-check.md)).

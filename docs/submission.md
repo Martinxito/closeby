@@ -7,7 +7,7 @@ Texts for the **Project** tab of the Dev3pack panel. Limits checked with a scrip
 | Field | Value |
 | --- | --- |
 | Hub | Dev3pack Build Station (Santiago) |
-| Tracks | Solana: Best App Overall · Solana: Best DeFi App · Supabase |
+| Tracks | Solana: Best App Overall · Solana: Best DeFi App · Solana: Best Agentic App · Supabase |
 | Repository | https://github.com/Martinxito/closeby |
 | Live demo | _TBD: Vercel production URL_ |
 | Video (under 3 min) | _TBD_ |
@@ -85,5 +85,5 @@ The full flow works today on Devnet. Next: in-person sales on the same program, 
 - [ ] Repo, demo and video links open in a private window (public)
 - [ ] README top table has the demo and video links
 - [ ] Screenshots, logo and banner uploaded
-- [ ] Tracks selected: Solana Best App Overall, Best DeFi App, Supabase
+- [ ] Tracks selected: Solana Best App Overall, Best DeFi App, Best Agentic App, Supabase
 - [ ] Post published with the tags

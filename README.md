@@ -103,6 +103,7 @@ Sub-cent fees make a $5.000 CLP sale viable, finality in about a second makes "p
 | **Solana: Best App Overall** | A complete consumer app on Devnet: own Anchor program, real users' flow end to end, no wallet or SOL needed by users |
 | **Solana: Best DeFi App** | Programmable, trust-minimized payments between two strangers (below) |
 | **Supabase** | Database, private and public storage, signed URLs and server-only access, all tied to the on-chain state (below) |
+| **Solana: Best Agentic App** | An AI reviews the private file before the buyer pays; Solana guarantees the reviewed file is the one delivered (below) |
 
 ### Solana: DeFi
 
@@ -112,6 +113,15 @@ Closeby is a **payment primitive**: a two-party escrow where settlement is enfor
 - **Money is never stuck**: every funded state has a deadline that anyone can execute, so settlement does not depend on either party staying online.
 - **Accessible**: sub-cent fees, paid by our relay so users need no SOL ([`apps/web/lib/solana/relay.ts`](apps/web/lib/solana/relay.ts)); prices shown in CLP; checked SPL transfers of a USDC-like token.
 - **Composable**: the order and vault are PDAs any client can read, and the IDL is published ([`solana/idl/closeby_escrow.json`](solana/idl/closeby_escrow.json)).
+
+### Solana: Agentic
+
+The buyer pays before seeing the file. Our server can see it, so right after publishing an AI (Gemini) compares the private file with the seller's title and description and writes a one-line note for the buyer: what the file is and whether it matches ([decision 0004](docs/decisions/0004-ai-file-check.md)).
+
+- **AI does real work**: it looks at what the buyer cannot (PDFs, images, text, audio and video up to 14 MB) and makes the payment safer. It describes the file without giving it away, and treats the listing and the file as data, not instructions.
+- **Solana does real work**: the note is stored with the SHA-256 of the file it reviewed, and the deal page only shows it when that hash equals the `content_hash` the escrow order holds. The file the AI saw is, provably, the file `open_delivery` hands over.
+- **Advice, not control**: the AI never moves money or blocks a sale; the buyer still decides with one button, and the page says an AI wrote the note.
+- Code: [`apps/web/lib/file-check.ts`](apps/web/lib/file-check.ts) (+ tests), [`lib/file-check-runner.ts`](apps/web/lib/file-check-runner.ts), [`app/vender/actions.ts`](apps/web/app/vender/actions.ts) (runs after publishing), [`app/deals/[dealId]/page.tsx`](apps/web/app/deals/%5BdealId%5D/page.tsx).
 
 ### Supabase
 
@@ -161,7 +171,7 @@ cp apps/web/.env.example apps/web/.env.local   # then fill it in, see below
 pnpm --filter @closeby/web dev                  # http://localhost:3000
 ```
 
-**Supabase** (once): enable the Data API with `public` exposed, then run these in the SQL Editor, in order: [`0001_deals.sql`](supabase/migrations/0001_deals.sql), [`0002_server_only_access.sql`](supabase/migrations/0002_server_only_access.sql) and [`0003_digital_goods.sql`](supabase/migrations/0003_digital_goods.sql).
+**Supabase** (once): enable the Data API with `public` exposed, then run these in the SQL Editor, in order: [`0001_deals.sql`](supabase/migrations/0001_deals.sql), [`0002_server_only_access.sql`](supabase/migrations/0002_server_only_access.sql), [`0003_digital_goods.sql`](supabase/migrations/0003_digital_goods.sql), [`0004_in_person.sql`](supabase/migrations/0004_in_person.sql) and [`0005_file_check.sql`](supabase/migrations/0005_file_check.sql).
 
 **Environment** (`apps/web/.env.local`, and the same in Vercel for Production and Preview; all server-only except `NEXT_PUBLIC_ESCROW_MODE`):
 
@@ -175,6 +185,7 @@ pnpm --filter @closeby/web dev                  # http://localhost:3000
 | `FEE_PAYER_SECRET_KEY` | Base58 secret key of the fee payer. Must be that mint's authority |
 | `WALLET_MODE`, `NEXT_PUBLIC_WALLET_MODE` | `privy`: email or Google login with a Privy Solana embedded wallet. `mock` (default): test users with a Devnet keypair kept in the browser. Same value in both |
 | `NEXT_PUBLIC_PRIVY_APP_ID`, `PRIVY_APP_SECRET` | Privy app ID (public) and secret (server-only), for `privy` mode |
+| `GEMINI_API_KEY` | Optional. Google AI Studio key for the AI file check; without it there is no note. `GEMINI_MODEL` overrides the models, comma-separated and tried in order (default `gemini-flash-lite-latest,gemini-flash-latest`) |
 | `MOCK_AUTH_SECRET`, `RELAY_TICKET_SECRET` | Optional; derived from the Supabase key and the fee payer by default |
 
 To create your own fee payer and test mint instead, run `pnpm --filter @closeby/web setup:devnet`. It writes them to `.env.local`; if the airdrop is refused, fund the printed address at https://faucet.solana.com. A new mint needs its own program deployment and `init_config`, because the config is locked to one mint.
