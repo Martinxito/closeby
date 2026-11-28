@@ -1,5 +1,6 @@
 'use client';
 
+import { Plus, SignIn, SignOut, Wallet } from '@phosphor-icons/react';
 import { useCallback, useEffect, useState } from 'react';
 import { addTestFunds, fetchBalance, type Balance } from '@/lib/balance';
 import { formatClp } from '@/lib/format';
@@ -35,6 +36,7 @@ export function TestBalance() {
         <small className="muted">Entra para ver tu saldo y comprar o vender.</small>
         <button type="button" className="button" onClick={() => wallet.login()}>
           Entrar
+          <SignIn weight="bold" aria-hidden="true" />
         </button>
       </section>
     );
@@ -54,11 +56,16 @@ export function TestBalance() {
 
   return (
     <section className="card stack">
-      <div>
-        <small className="muted">{wallet.label ? `Hola, ${wallet.label}. Tu saldo` : 'Tu saldo'}</small>
-        <p className="balance-amount" aria-live="polite">
-          {balance ? formatClp(balance.balanceClp) : '…'}
-        </p>
+      <div className="balance-head">
+        <span className="balance-icon" aria-hidden="true">
+          <Wallet weight="bold" />
+        </span>
+        <div>
+          <small className="muted">{wallet.label ? `Hola, ${wallet.label}. Tu saldo` : 'Tu saldo'}</small>
+          <p className="balance-amount" aria-live="polite">
+            {balance ? formatClp(balance.balanceClp) : '…'}
+          </p>
+        </div>
       </div>
       {error && (
         <p className="error" role="alert">
@@ -67,10 +74,12 @@ export function TestBalance() {
       )}
       <button type="button" className="button" onClick={topUp} disabled={loading}>
         {loading ? 'Cargando…' : 'Cargar saldo de prueba'}
+        <Plus weight="bold" aria-hidden="true" />
       </button>
       <small className="muted">No es plata real.</small>
-      <button type="button" className="link-button" onClick={() => wallet.logout()}>
-        Salir
+      <button type="button" className="link-button link-button-icon" onClick={() => wallet.logout()}>
+        <SignOut weight="bold" aria-hidden="true" />
+        <span>Salir</span>
       </button>
     </section>
   );

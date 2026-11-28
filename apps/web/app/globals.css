@@ -176,6 +176,9 @@ button:enabled, summary { cursor: pointer; }
 .button:is(a, :enabled):hover { transform: translateY(-2px); box-shadow: 0 11px 26px #47479d55, inset 0 1px 0 #ffffff54; }
 .button:is(a, :enabled):active { transform: translateY(1px); }
 .button:disabled { opacity: 0.65; }
+/* A glyph in a button carries the same weight as its label, so it is sized against the
+   text rather than left at the icon set's 1em default. */
+.button > svg { flex: none; width: 1.15em; height: 1.15em; }
 
 .preview {
   min-width: 0;
@@ -600,7 +603,21 @@ button:enabled, summary { cursor: pointer; }
   backdrop-filter: blur(18px);
 }
 
-/* The account page's subject: the number is the content, not a label. */
+/* The account page's subject: the number is the content, not a label. The badge reuses
+   the same shape as the status symbol on a deal, so the two screens speak one language. */
+.balance-head { display: flex; align-items: center; gap: 0.8rem; }
+.balance-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3.1rem;
+  height: 3.1rem;
+  border: 1px solid #fff;
+  border-radius: 0.95rem;
+  background: linear-gradient(155deg, #f5f7ff, #d9defc);
+  color: var(--accent);
+  font-size: 1.65rem;
+}
 .balance-amount {
   margin-top: 0.15rem;
   font-size: clamp(2.1rem, 7vw, 2.9rem);
@@ -637,6 +654,10 @@ button:enabled, summary { cursor: pointer; }
   font-weight: 700;
   text-decoration: underline;
 }
+/* Icon variant. The underline belongs to the word, not to the glyph beside it, so the
+   rule above is switched off here and moved onto the span. */
+.link-button-icon { display: inline-flex; align-items: center; gap: 0.4rem; text-decoration: none; }
+.link-button-icon span { text-decoration: underline; }
 
 /* Informational panel. Not an error, so it keeps the page's own palette. */
 .notice {
@@ -818,6 +839,16 @@ fieldset.field { margin: 0; padding: 0; border: none; }
 .sell-tile:hover { transform: translateY(-3px); box-shadow: 0 28px 70px -28px rgba(39, 45, 105, 0.5), inset 0 1px 0 var(--rim); }
 .sell-tile:active { transform: translateY(1px); }
 /* Pushes the title and its line to the bottom, so both tiles align whatever they say. */
-.sell-tile-arrow { align-self: flex-end; margin-bottom: auto; color: var(--accent); font-size: 1.2rem; font-weight: 700; }
+/* The icon names what you would be selling, so it sits where the eye starts. `auto`
+   margin pushes the title and its line to the bottom, keeping both tiles aligned. */
+.sell-tile-icon {
+  align-self: flex-start;
+  margin-bottom: auto;
+  width: clamp(2rem, 8vw, 2.9rem);
+  height: auto;
+  color: var(--accent);
+  transition: transform 170ms;
+}
+.sell-tile:hover .sell-tile-icon { transform: scale(1.08); }
 .sell-tile strong { font-size: clamp(1rem, 3.4vw, 1.2rem); letter-spacing: -0.025em; }
 .sell-tile > span:last-child { color: var(--muted); font-size: clamp(0.78rem, 2.6vw, 0.87rem); line-height: 1.4; }
