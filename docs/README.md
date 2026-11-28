@@ -7,7 +7,7 @@ Start here. This folder is the shared memory of the project: product rules, deci
 1. [product.md](product.md): what Closeby is, who it is for, and the UX rules.
 2. [flows/digital-sale.md](flows/digital-sale.md): the primary demo flow (digital goods), step by step, with every rule.
 3. [escrow-changes.md](escrow-changes.md): what the Solana program must support. Shared contract between web and program.
-4. [plan.md](plan.md): blocks, owners and checkpoints until submission. [submission.md](submission.md): texts for the Dev3pack form (ES and EN). The program's own step-by-step plan is [program-plan.md](program-plan.md).
+4. [plan.md](plan.md): blocks, owners and checkpoints until submission. [submission.md](submission.md): texts for the Dev3pack form (ES and EN). [video-script.md](video-script.md): the demo video, for one narrator. [code-tour.md](code-tour.md): how to walk judges through the code, by topic. The program's own step-by-step plan is [program-plan.md](program-plan.md).
 5. [decisions/](decisions/): why things are the way they are. One file per decision.
 6. [in-person-proposal.md](in-person-proposal.md): proposal to add in-person sales (and services) to the same program, for the Saturday 13:00 sync.
 
@@ -18,7 +18,9 @@ Start here. This folder is the shared memory of the project: product rules, deci
 | [0001](decisions/0001-supabase-server-only.md) | Supabase is accessed only from the Next.js server | Accepted |
 | [0002](decisions/0002-digital-goods-primary.md) | Digital goods are the primary flow; in-person sales are secondary | Accepted |
 | [0003](decisions/0003-invisible-wallet.md) | Users never see a wallet: Privy embedded wallet, sponsored fees, one-button confirmation | Accepted |
-| [0006](decisions/0006-two-sided-confirmation.md) | In-person deals close with a two-handed hold: both sides press for three overlapping seconds | Superseded by 0006 |
+| [0004](decisions/0004-ai-file-check.md) | An AI checks the file against the listing before the buyer pays | Accepted |
+| [0005](decisions/0005-reviewer-signs-on-chain.md) | The AI reviewer signs its verdict on Solana with its own identity | Accepted |
+| [0006](decisions/0006-two-sided-confirmation.md) | In-person deals close with a two-handed hold: both sides press for three overlapping seconds | Superseded by 0008 |
 | [0007](decisions/0007-generated-previews.md) | The preview is built from the asset (two thirds, nearest neighbour, mark burned in), not uploaded | Accepted |
 | [0008](decisions/0008-every-deal-closes-together.md) | Every deal closes with the two-handed hold, digital included, and the server refuses to release without it | Accepted |
 | [0009](decisions/0009-release-takes-both-signatures.md) | `confirm_handover` takes both signatures on-chain; nothing pays the seller on a timer | Accepted, live on Devnet |

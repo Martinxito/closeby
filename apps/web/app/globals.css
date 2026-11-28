@@ -852,3 +852,20 @@ fieldset.field { margin: 0; padding: 0; border: none; }
 .sell-tile:hover .sell-tile-icon { transform: scale(1.08); }
 .sell-tile strong { font-size: clamp(1rem, 3.4vw, 1.2rem); letter-spacing: -0.025em; }
 .sell-tile > span:last-child { color: var(--muted); font-size: clamp(0.78rem, 2.6vw, 0.87rem); line-height: 1.4; }
+/* AI note about a digital file (deals/[dealId]/page.tsx) */
+.file-check {
+  gap: 0.4rem;
+  border-left: 4px solid #2f8f5b;
+}
+
+.file-check[data-verdict='partial'] {
+  border-left-color: #c08a1e;
+}
+
+.file-check[data-verdict='mismatch'] {
+  border-left-color: #c0392b;
+}
+
+.file-check p {
+  margin: 0;
+}

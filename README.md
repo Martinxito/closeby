@@ -104,6 +104,7 @@ Sub-cent fees make a $5.000 CLP sale viable, finality in about a second makes "p
 | **Solana: Best App Overall** | A complete consumer app on Devnet: own Anchor program, real users' flow end to end, no wallet or SOL needed by users |
 | **Solana: Best DeFi App** | Programmable, trust-minimized payments between two strangers (below) |
 | **Supabase** | Database, private and public storage, signed URLs and server-only access, all tied to the on-chain state (below) |
+| **Solana: Best Agentic App** | An AI reviews the private file before the buyer pays; Solana guarantees the reviewed file is the one delivered (below) |
 
 ### Solana: DeFi
 
@@ -113,6 +114,16 @@ Closeby is a **payment primitive**: a two-party escrow where settlement is enfor
 - **Money is never stuck**: every funded state has a deadline that anyone can execute, so settlement does not depend on either party staying online.
 - **Accessible**: sub-cent fees, paid by our relay so users need no SOL ([`apps/web/lib/solana/relay.ts`](apps/web/lib/solana/relay.ts)); prices shown in CLP; checked SPL transfers of a USDC-like token.
 - **Composable**: the order and vault are PDAs any client can read, and the IDL is published ([`solana/idl/closeby_escrow.json`](solana/idl/closeby_escrow.json)).
+
+### Solana: Agentic
+
+The buyer pays before seeing the file. Our server can see it, so right after publishing an AI (Gemini) compares the private file with the seller's title and description and writes a one-line note for the buyer: what the file is and whether it matches ([decision 0004](docs/decisions/0004-ai-file-check.md)).
+
+- **AI does real work**: it looks at what the buyer cannot (PDFs, images, text, audio and video up to 14 MB) and makes the payment safer. It describes the file without giving it away, and treats the listing and the file as data, not instructions.
+- **Solana does real work**: the note is stored with the SHA-256 of the file it reviewed, and the deal page only shows it when that hash equals the `content_hash` the escrow order holds. The file the AI saw is, provably, the file `open_delivery` hands over.
+- **The agent signs on-chain**: the reviewer has its own Solana identity and signs a public record of every verdict (deal, file hash, verdict, hash of the note). Anyone can check that the note on the page is the one it signed and that nobody, us included, changed it later ([decision 0005](docs/decisions/0005-reviewer-signs-on-chain.md)). It signs only these records and holds no funds.
+- **Advice, not control**: the AI never moves money or blocks a sale; the buyer still decides with one button, and the page says an AI wrote the note.
+- Code: [`apps/web/lib/file-check.ts`](apps/web/lib/file-check.ts) (+ tests), [`lib/file-check-runner.ts`](apps/web/lib/file-check-runner.ts), [`lib/reviewer-record.ts`](apps/web/lib/reviewer-record.ts) (+ tests), [`lib/solana/reviewer.ts`](apps/web/lib/solana/reviewer.ts), [`app/vender/actions.ts`](apps/web/app/vender/actions.ts) (runs after publishing), [`app/deals/[dealId]/page.tsx`](apps/web/app/deals/%5BdealId%5D/page.tsx).
 
 ### Supabase
 
@@ -133,6 +144,7 @@ Supabase holds everything that must not go on-chain: listings, the files being s
 | Program ID | [`4vaVcMbVh5czXPMw3w6FCp8AFjNNuVtaquppq6ZEzugT`](https://explorer.solana.com/address/4vaVcMbVh5czXPMw3w6FCp8AFjNNuVtaquppq6ZEzugT?cluster=devnet) |
 | Config PDA | [`GgvJPDvGh58K2x4b3afCnsqP9Y556MkKVHWaEfh9Tyem`](https://explorer.solana.com/address/GgvJPDvGh58K2x4b3afCnsqP9Y556MkKVHWaEfh9Tyem?cluster=devnet) |
 | Test USDC mint (6 decimals) | [`9REWY6ZAJbt6UaH1nLetb6i7tApvLWzr9m3TSo5ZCnkz`](https://explorer.solana.com/address/9REWY6ZAJbt6UaH1nLetb6i7tApvLWzr9m3TSo5ZCnkz?cluster=devnet) |
+| AI reviewer (signs a public record of each file check; holds no funds) | [`BxDoodtfMvDAt2cUzp3UPn4dASSmhVK6FFH9Y9yGJbe2`](https://explorer.solana.com/address/BxDoodtfMvDAt2cUzp3UPn4dASSmhVK6FFH9Y9yGJbe2?cluster=devnet) |
 | Fee payer (pays users' fees and rent; mint authority of the test token) | [`DhuJTzRRuLLHdHt5BsreqvZR9i8qiskVktprDsUF64BA`](https://explorer.solana.com/address/DhuJTzRRuLLHdHt5BsreqvZR9i8qiskVktprDsUF64BA?cluster=devnet) |
 | Upgrade authority | `J2m4KAUHetgikUpGYgGVtDw7tuhKVXzgcouTycjJavix` |
 | Demo windows | Claim 600 s, review 300 s |
@@ -162,7 +174,7 @@ cp apps/web/.env.example apps/web/.env.local   # then fill it in, see below
 pnpm --filter @closeby/web dev                  # http://localhost:3000
 ```
 
-**Supabase** (once): enable the Data API with `public` exposed, then run these in the SQL Editor, in order: [`0001_deals.sql`](supabase/migrations/0001_deals.sql), [`0002_server_only_access.sql`](supabase/migrations/0002_server_only_access.sql), [`0003_digital_goods.sql`](supabase/migrations/0003_digital_goods.sql), [`0004_in_person.sql`](supabase/migrations/0004_in_person.sql), [`0006_confirm_sessions.sql`](supabase/migrations/0006_confirm_sessions.sql), [`0007_generated_previews.sql`](supabase/migrations/0007_generated_previews.sql) and [`0008_on_demand_assets.sql`](supabase/migrations/0008_on_demand_assets.sql).
+**Supabase** (once): enable the Data API with `public` exposed, then run these in the SQL Editor, in order: [`0001_deals.sql`](supabase/migrations/0001_deals.sql), [`0002_server_only_access.sql`](supabase/migrations/0002_server_only_access.sql), [`0003_digital_goods.sql`](supabase/migrations/0003_digital_goods.sql), [`0004_in_person.sql`](supabase/migrations/0004_in_person.sql), [`0005_file_check.sql`](supabase/migrations/0005_file_check.sql), [`0006_confirm_sessions.sql`](supabase/migrations/0006_confirm_sessions.sql), [`0007_generated_previews.sql`](supabase/migrations/0007_generated_previews.sql), [`0008_on_demand_assets.sql`](supabase/migrations/0008_on_demand_assets.sql) and [`0009_release_signatures.sql`](supabase/migrations/0009_release_signatures.sql).
 
 **Environment** (`apps/web/.env.local`, and the same in Vercel for Production and Preview; all server-only except `NEXT_PUBLIC_ESCROW_MODE`):
 
@@ -176,6 +188,8 @@ pnpm --filter @closeby/web dev                  # http://localhost:3000
 | `FEE_PAYER_SECRET_KEY` | Base58 secret key of the fee payer. Must be that mint's authority |
 | `WALLET_MODE`, `NEXT_PUBLIC_WALLET_MODE` | `privy`: email or Google login with a Privy Solana embedded wallet. `mock` (default): test users with a Devnet keypair kept in the browser. Same value in both |
 | `NEXT_PUBLIC_PRIVY_APP_ID`, `PRIVY_APP_SECRET` | Privy app ID (public) and secret (server-only), for `privy` mode |
+| `GEMINI_API_KEY` | Optional. Google AI Studio key for the AI file check; without it there is no note. `GEMINI_MODEL` overrides the models, comma-separated and tried in order (default `gemini-flash-lite-latest,gemini-flash-latest`) |
+| `REVIEWER_SECRET_KEY` | Optional. Base58 key of the AI reviewer that signs check records; derived from the fee payer by default |
 | `MOCK_AUTH_SECRET`, `RELAY_TICKET_SECRET` | Optional; derived from the Supabase key and the fee payer by default |
 
 To create your own fee payer and test mint instead, run `pnpm --filter @closeby/web setup:devnet`. It writes them to `.env.local`; if the airdrop is refused, fund the printed address at https://faucet.solana.com. A new mint needs its own program deployment and `init_config`, because the config is locked to one mint.
@@ -205,11 +219,30 @@ pnpm --filter @closeby/web build
 | [`supabase/migrations`](supabase/migrations) | Database schema and access rules |
 | [`docs`](docs) | Product rules, flows, program contract, plan and decision records ([start here](docs/README.md)) |
 
+## Built during the hackathon
+
+All the code in this repository was written during the Dev3pack hackathon (27–29 Nov 2026). The git history starts on **Friday 27 Nov at 14:30** with the project context and the repository setup; there is no earlier code.
+
+**Before the event** the team only had the idea (first as in-person secondhand sales, see [`CLOSEBY_CONTEXT.md`](CLOSEBY_CONTEXT.md)) and the Closeby brand mark, used for the logo and favicon.
+
+**During the event**, in order:
+
+| When (Chile time) | What |
+| --- | --- |
+| Fri 27, 14:30–16:00 | Repository, monorepo and Next.js app; Devnet signing spike; first escrow integration proposal |
+| Fri 27, 19:00–21:00 | Supabase schema with server-only access; CI; product decisions (digital goods first, invisible wallet with Privy); publishing a digital sale with private storage and hash check; server-verified identity and buyer-only downloads; fees paid by our server and test balance; the full buyer flow on a mock escrow |
+| Sat 28, 01:30–09:00 | The Anchor escrow program with tests, deployed to Devnet with its IDL; modular refactor; TypeScript client and Devnet smoke test |
+| Sat 28, 09:40–11:00 | Web connected to the program on Devnet; Privy login; plain Chilean Spanish everywhere; README for the jury; submission texts |
+| Sat 28, 10:50–12:20 | In-person sales on the same program (program upgrade on Devnet and web flow); calendar files for meetings; logo, favicon and banner |
+| Sat 28, 18:00–19:15 | AI file check with Gemini; the AI reviewer signing its verdicts on Solana; video script and code tour |
+
+**Not ours**: open-source libraries and services we build on, such as Anchor, the SPL Token and Memo programs, `@solana/web3.js`, Next.js, Privy, Supabase and the Gemini API. The full history is in the [commit log](https://github.com/Martinxito/closeby/commits/main).
+
 ## Status and next steps
 
-- **Working on Devnet**: the full digital flow above, with users who hold no SOL.
+- **Working on Devnet**: the full digital flow above, with users who hold no SOL; in-person sales on the same program; and the AI reviewer, whose verdicts are signed on Solana.
 - **Login**: email or Google through **Privy**, with a Solana embedded wallet created on first login and signing in the background (no pop-ups), verified end to end on Devnet. A test-wallet mode remains for local development. Pollar was evaluated and ruled out because its managed Solana wallets cannot sign custom program instructions ([decision 0003](docs/decisions/0003-invisible-wallet.md)).
-- **Next**: in-person sales on the same program ([proposal](docs/in-person-proposal.md)), disputes with a mediator, real USDC with a CLP on-ramp, and fresh keys and an audit before any mainnet use.
+- **Next**: disputes with a mediator, letting buyers ask the AI reviewer about the file before paying, real USDC with a CLP on-ramp, a paid Gemini tier before real users' files, and fresh keys and an audit before any mainnet use.
 
 ## Team
 

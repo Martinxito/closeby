@@ -13,7 +13,9 @@
 // Actions return { ok: false, error } instead of throwing, because Next.js hides thrown
 // error messages in production and the seller needs to read what went wrong.
 
+import { after } from 'next/server';
 import { authenticateToken } from '@/lib/auth/server';
+import { runFileCheck } from '@/lib/file-check-runner';
 import { insertDigitalDeal, isDealId } from '@/lib/deals';
 import { newOrderId } from '@/lib/escrow/ids';
 import { getOrder } from '@/lib/escrow/server';
@@ -138,6 +140,18 @@ export async function publishSale(input: PublishSaleInput): Promise<Result<{ dea
       file_type: (input.fileType || 'application/octet-stream').slice(0, 100),
       preview_url: previewUrl,
     });
+    // After the response: the seller does not wait for the AI, and a failure only means no note.
+    after(() =>
+      runFileCheck({
+        dealId: input.dealId,
+        title,
+        description,
+        fileName: input.fileName,
+        fileType: input.fileType,
+        filePath: input.filePath,
+        contentHash: storedHash,
+      }),
+    );
     return { ok: true, dealId: input.dealId };
   } catch (err) {
     console.error(err);

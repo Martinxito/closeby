@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { AutoRefresh } from '@/components/auto-refresh';
 import { getDeal, isDealId } from '@/lib/deals';
+import type { FileCheck } from '@/lib/file-check';
 import { getOrder } from '@/lib/escrow/server';
 import { formatClp, formatFileSize } from '@/lib/format';
 import SiteHeader from '../../site-header';
@@ -60,6 +61,10 @@ export default async function DealPage({ params }: PageProps<'/deals/[dealId]'>)
             {deal.file_size ? ` · ${formatFileSize(deal.file_size)}` : ''}
           </p>
         )}
+        {/* Only a note about this exact file: its hash is the one the escrow order holds. */}
+        {deal.kind === 'digital' && deal.file_check && deal.file_check.content_hash === deal.content_hash && (
+          <FileCheckNote check={deal.file_check} />
+        )}
         {deal.communes.length > 0 && <p className="muted">Se junta en: {deal.communes.join(', ')}</p>}
 
         {deal.kind === 'digital' && <BuyerPanel dealId={dealId} priceClp={deal.price_clp} order={order} />}
@@ -76,6 +81,30 @@ export default async function DealPage({ params }: PageProps<'/deals/[dealId]'>)
         {!finished && <AutoRefresh />}
       </main>
     </>
+  );
+}
+
+const CHECK_HEADINGS: Record<FileCheck['verdict'], string> = {
+  matches: 'Revisamos el archivo: calza con lo que promete',
+  partial: 'Revisamos el archivo: calza solo en parte',
+  mismatch: 'Ojo: el archivo no calza con lo que promete',
+};
+
+function FileCheckNote({ check }: { check: FileCheck }) {
+  return (
+    <section className="card stack file-check" data-verdict={check.verdict} aria-label="Revisión del archivo">
+      <strong>{CHECK_HEADINGS[check.verdict]}</strong>
+      <p>{check.summary}</p>
+      <p className="muted">
+        Lo revisó una inteligencia artificial antes de que pagues, y puede equivocarse. Es el mismo archivo que vas a recibir.
+      </p>
+      {check.record && (
+        // The reviewer's signed public record: verdict and note can no longer be changed.
+        <a className="nav-link" href={`https://explorer.solana.com/tx/${check.record.signature}?cluster=devnet`} target="_blank" rel="noreferrer">
+          Ver el registro público de esta revisión <span aria-hidden="true">↗</span>
+        </a>
+      )}
+    </section>
   );
 }
 
