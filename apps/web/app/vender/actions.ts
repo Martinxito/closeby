@@ -32,7 +32,7 @@ import {
   type SignedUpload,
 } from '@/lib/storage';
 
-// The browser builds the preview from the asset (decision 0005), so this should never fire.
+// The browser builds the preview from the asset (decision 0007), so this should never fire.
 // It stays because it is the check that cannot be skipped from the browser: if what arrives
 // is byte for byte the file being sold, publishing it would give the asset away for free.
 const SAME_PREVIEW_ERROR = 'No pudimos preparar una vista previa segura de tu activo. Intenta de nuevo.';

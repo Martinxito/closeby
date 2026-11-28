@@ -1,6 +1,6 @@
 # 0004: In-person deals close with a two-handed hold
 
-- **Status:** Superseded by [0006](0006-every-deal-closes-together.md), 28 Nov 2026. The gesture and its rules below still stand; what changed is that the flag is gone, digital sales use it too, and the server enforces it.
+- **Status:** Superseded by [0008](0008-every-deal-closes-together.md), 28 Nov 2026. The gesture and its rules below still stand; what changed is that the flag is gone, digital sales use it too, and the server enforces it.
 - **Decided by:** Alex.
 - **Supersedes, for in-person deals only:** [product.md](../product.md) rule 4 and [0003](0003-invisible-wallet.md) point 3, both of which say confirmation is a single tap by the buyer. Digital sales keep the single button.
 
@@ -48,7 +48,7 @@ The two are standing in front of each other. That is a fact the single button do
 - The screen needs both people's state at once, so the two phones report several times a
   second to `POST /api/deals/[dealId]/confirm-hold`. That is the whole transport: the same
   request writes and reads. State lives in `confirm_sessions`
-  ([migration 0005](../../supabase/migrations/0005_confirm_sessions.sql)), reached only from
+  ([migration 0006](../../supabase/migrations/0006_confirm_sessions.sql)), reached only from
   the server, like everything else ([0001](0001-supabase-server-only.md)).
 - The rule itself is a pure function with its own tests (`apps/web/lib/confirm/hold.ts`,
   `hold.test.ts`), separate from the storage, the same way `lib/escrow/rules.ts` is.

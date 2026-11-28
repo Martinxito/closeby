@@ -1,5 +1,5 @@
 // Collecting the two signatures that pay the seller
-// (docs/decisions/0007-release-takes-both-signatures.md).
+// (docs/decisions/0009-release-takes-both-signatures.md).
 //
 // `confirm_handover` takes the buyer's signature and the seller's, on one transaction, and
 // the two people are holding two different phones. So the server builds that transaction

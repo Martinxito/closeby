@@ -62,7 +62,7 @@ export default async function SharePage({ params }: PageProps<'/vender/[dealId]'
           <figure className="qr" aria-label="Código QR del link de tu venta" dangerouslySetInnerHTML={{ __html: qrSvg }} />
         )}
 
-        {/* The deal closes on the deal page, and it takes the seller too (decision 0006), so
+        {/* The deal closes on the deal page, and it takes the seller too (decision 0008), so
             when it is waiting for them that link is the main thing on this screen. */}
         {waitingForBoth ? (
           <Link className="button button-primary" href={`/deals/${dealId}`}>

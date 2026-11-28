@@ -105,7 +105,7 @@ describe('closeby_escrow', () => {
     });
 
     it('unlocked and silent after the review window: nothing happens, the vault keeps it', async () => {
-      // There is no instruction left that pays the seller on a timer (decision 0007). The
+      // There is no instruction left that pays the seller on a timer (decision 0009). The
       // money only moves when the two sign together; if they never do, it stays put. That
       // is the accepted cost of the agreement itself being what the chain checks.
       const sellerBefore = await balance(t.sellerToken);
@@ -203,7 +203,7 @@ describe('closeby_escrow', () => {
       await expectError(send(confirmTx(o, buyer, stranger), [buyer, stranger]), 'NotSeller');
     });
 
-    it('either side alone: both signatures or nothing (decision 0007)', async () => {
+    it('either side alone: both signatures or nothing (decision 0009)', async () => {
       const o = await delivered();
       // Anchor refuses to send a transaction that is missing a required signature, so
       // these never reach the program: the signature itself is the gate.

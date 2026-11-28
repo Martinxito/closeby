@@ -1,4 +1,4 @@
-// The public preview, made from the asset itself (docs/decisions/0005-generated-previews.md).
+// The public preview, made from the asset itself (docs/decisions/0007-generated-previews.md).
 //
 // The seller used to upload a sample by hand. Now the browser builds it from the file they
 // are already selling: the picture is dropped to two thirds of its size with nearest

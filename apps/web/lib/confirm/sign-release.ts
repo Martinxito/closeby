@@ -1,4 +1,4 @@
-// Browser side of the two-signature close (docs/decisions/0007-release-takes-both-signatures.md).
+// Browser side of the two-signature close (docs/decisions/0009-release-takes-both-signatures.md).
 //
 // Chain mode only. Both phones run this the moment the hold completes: each asks for the
 // same transaction, signs it with its own embedded wallet, and hands it back. Whichever one

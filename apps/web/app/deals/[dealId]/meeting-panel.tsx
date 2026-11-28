@@ -141,7 +141,7 @@ export function MeetingPanel({ dealId, priceClp, order, communes, availability }
   const meetingOpen = order.status === 'Funded' || order.status === 'Scheduled';
 
   // At the meeting both hold their button and the deal closes only if they overlap for three
-  // seconds (decision 0006). The buyer still signs the release — the program accepts no other
+  // seconds (decision 0008). The buyer still signs the release — the program accepts no other
   // signature — but our server will not build it until both have held.
   const holdRole = holdRoleFor(order, me);
 

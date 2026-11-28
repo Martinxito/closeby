@@ -60,7 +60,7 @@ describe('escrow client', () => {
     await sendInstructions(await escrow.build.openDelivery(ref), [buyer]);
     assert.equal((await escrow.fetchOrder(ref.seller, dealId))!.status, 'Delivered');
 
-    // Both sides sign the one transaction that pays the seller (decision 0007).
+    // Both sides sign the one transaction that pays the seller (decision 0009).
     const last = await sendInstructions(await escrow.build.confirmHandover(ref), [buyer, seller]);
     order = await escrow.fetchOrder(ref.seller, dealId);
     assert.equal(order!.status, 'Released');

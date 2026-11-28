@@ -34,7 +34,7 @@ export async function instructionsFor(action: EscrowAction): Promise<Transaction
       return build.buyerCancel({ ...ref, buyer: signer });
     case 'confirm_handover':
       // Both sides sign this one, so neither of them is "the signer". The buyer comes from
-      // the order on-chain, the way a refund's destination does (decision 0007).
+      // the order on-chain, the way a refund's destination does (decision 0009).
       return build.confirmHandover({ ...ref, buyer: await onChainBuyer(deal.seller, dealId) });
     case 'refund_after_deadline':
       return build.refundAfterDeadline({ ...ref, buyer: await onChainBuyer(deal.seller, dealId), caller: signer });

@@ -1,4 +1,4 @@
-// Two-sided confirmation (docs/decisions/0004-two-sided-confirmation.md), as pure functions.
+// Two-sided confirmation (docs/decisions/0006-two-sided-confirmation.md), as pure functions.
 //
 // Buyer and seller each hold their own button down. The deal closes only when their presses
 // overlap for HOLD_MS without a break. Who started first does not matter: one side can have

@@ -1,5 +1,5 @@
 -- Closeby: previews are made from the asset, not uploaded by the seller
--- (docs/decisions/0005-generated-previews.md).
+-- (docs/decisions/0007-generated-previews.md).
 -- Run after 0005 in Supabase → SQL Editor (project "closeby").
 --
 -- The browser now builds the preview out of the file being sold: two thirds of the size with

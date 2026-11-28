@@ -247,7 +247,7 @@ export type ClosebyEscrow = {
       "docs": [
         "Buyer and seller close the deal together: both sign this one transaction and the",
         "seller is paid. Neither side can do it alone, and nothing else pays the seller",
-        "(docs/decisions/0007-release-takes-both-signatures.md)."
+        "(docs/decisions/0009-release-takes-both-signatures.md)."
       ],
       "discriminator": [
         208,

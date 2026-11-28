@@ -111,7 +111,7 @@ function applyDigital(order: Order, action: EscrowAction, now: number, config: E
 
     case 'confirm_handover': {
       requireStatus(order, 'Delivered');
-      // On-chain this instruction takes the seller's signature as well (decision 0007).
+      // On-chain this instruction takes the seller's signature as well (decision 0009).
       // A pure function sees one signer, so the seller's half is checked before we get
       // here: lib/confirm/session.ts refuses to run the action without the handshake.
       requireBuyer(order, action.signer);
@@ -243,7 +243,7 @@ function digitalActions(order: Order, viewer: string, now: number): EscrowAction
       break;
     case 'Delivered':
       // Closing takes both of them, but the buyer is the one who submits it: the seller's
-      // half is their signature on the same transaction (decision 0007).
+      // half is their signature on the same transaction (decision 0009).
       if (isBuyer) actions.push('confirm_handover');
       break;
   }

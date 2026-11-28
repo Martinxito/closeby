@@ -1,6 +1,6 @@
 'use client';
 
-// The two-handed confirmation (docs/decisions/0004-two-sided-confirmation.md).
+// The two-handed confirmation (docs/decisions/0006-two-sided-confirmation.md).
 //
 // Buyer and seller each hold their own button. The deal closes only when both are pressing
 // at the same time for three seconds; letting go at any point puts the count back to zero.
@@ -209,7 +209,7 @@ export function HoldToConfirm({ dealId, role }: Props) {
     setError(null);
     try {
       // On chain the program takes both signatures, so both phones sign the same
-      // transaction (decision 0007). The mock has no signatures: the buyer posts the
+      // transaction (decision 0009). The mock has no signatures: the buyer posts the
       // action and the server checks the handshake instead.
       if (ON_CHAIN) await signRelease(dealId, wallet);
       else await sendEscrowAction({ type: 'confirm_handover', dealId }, wallet);

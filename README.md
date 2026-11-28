@@ -35,7 +35,7 @@ Today they solve it with trust, screenshots of transfers, or by not selling at a
 2. **The seller shares a link** (or QR) to `/deals/[dealId]`.
 3. **The buyer pays** (`fund`): the exact price moves into a vault owned by the order's PDA. Until they unlock the file, they can cancel and get everything back.
 4. **The buyer unlocks the file** (`open_delivery`): the point of no return, confirmed on screen first. Only now does our server hand them a 5-minute download link.
-5. **Both close it together**: buyer and seller each hold their own button, and the deal closes only if the two presses overlap for three seconds ([decision 0006](docs/decisions/0006-every-deal-closes-together.md)). Our server times the overlap, then both wallets sign the same `confirm_handover` transaction ([decision 0007](docs/decisions/0007-release-takes-both-signatures.md)) and the vault pays the seller. Done.
+5. **Both close it together**: buyer and seller each hold their own button, and the deal closes only if the two presses overlap for three seconds ([decision 0008](docs/decisions/0008-every-deal-closes-together.md)). Our server times the overlap, then both wallets sign the same `confirm_handover` transaction ([decision 0009](docs/decisions/0009-release-takes-both-signatures.md)) and the vault pays the seller. Done.
 
 The rules that keep money from getting stuck:
 
@@ -43,7 +43,7 @@ The rules that keep money from getting stuck:
 | --- | --- | --- |
 | Buyer cancels before unlocking | Full refund to the buyer | Buyer |
 | Buyer paid but never unlocked within 10 min (demo window) | Full refund to the buyer | **Anyone** |
-| Buyer unlocked the file and one side never signs | Nobody is paid: the vault keeps the money ([decision 0007](docs/decisions/0007-release-takes-both-signatures.md)) | — |
+| Buyer unlocked the file and one side never signs | Nobody is paid: the vault keeps the money ([decision 0009](docs/decisions/0009-release-takes-both-signatures.md)) | — |
 | Buyer unlocked the file and is unhappy | No refund in this version: unlocking is the point of no return, and the preview exists so the buyer can judge first | — |
 
 Whoever triggers a deadline action, the money only ever goes to the recorded buyer or seller, never to the caller.
@@ -162,7 +162,7 @@ cp apps/web/.env.example apps/web/.env.local   # then fill it in, see below
 pnpm --filter @closeby/web dev                  # http://localhost:3000
 ```
 
-**Supabase** (once): enable the Data API with `public` exposed, then run these in the SQL Editor, in order: [`0001_deals.sql`](supabase/migrations/0001_deals.sql), [`0002_server_only_access.sql`](supabase/migrations/0002_server_only_access.sql), [`0003_digital_goods.sql`](supabase/migrations/0003_digital_goods.sql), [`0004_in_person.sql`](supabase/migrations/0004_in_person.sql), [`0005_confirm_sessions.sql`](supabase/migrations/0005_confirm_sessions.sql), [`0006_generated_previews.sql`](supabase/migrations/0006_generated_previews.sql) and [`0007_on_demand_assets.sql`](supabase/migrations/0007_on_demand_assets.sql).
+**Supabase** (once): enable the Data API with `public` exposed, then run these in the SQL Editor, in order: [`0001_deals.sql`](supabase/migrations/0001_deals.sql), [`0002_server_only_access.sql`](supabase/migrations/0002_server_only_access.sql), [`0003_digital_goods.sql`](supabase/migrations/0003_digital_goods.sql), [`0004_in_person.sql`](supabase/migrations/0004_in_person.sql), [`0006_confirm_sessions.sql`](supabase/migrations/0006_confirm_sessions.sql), [`0007_generated_previews.sql`](supabase/migrations/0007_generated_previews.sql) and [`0008_on_demand_assets.sql`](supabase/migrations/0008_on_demand_assets.sql).
 
 **Environment** (`apps/web/.env.local`, and the same in Vercel for Production and Preview; all server-only except `NEXT_PUBLIC_ESCROW_MODE`):
 

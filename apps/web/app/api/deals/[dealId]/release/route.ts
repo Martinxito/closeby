@@ -1,5 +1,5 @@
 // Closing a deal in chain mode: the two signatures that pay the seller
-// (docs/decisions/0007-release-takes-both-signatures.md).
+// (docs/decisions/0009-release-takes-both-signatures.md).
 //
 //   GET          the transaction both sides must sign, built once and the same for both.
 //   GET ?state   who has signed so far, without touching the transaction. The side that

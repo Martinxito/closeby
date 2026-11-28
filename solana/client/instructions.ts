@@ -137,7 +137,7 @@ export function createBuilders(program: EscrowProgram, mint: PublicKey, feePayer
      * Buyer and seller close the deal together: the seller is paid. The returned
      * instructions need **both** signatures on the transaction, so whoever assembles it
      * has to collect them from the two people before sending it
-     * (docs/decisions/0007-release-takes-both-signatures.md). Nothing else pays the seller.
+     * (docs/decisions/0009-release-takes-both-signatures.md). Nothing else pays the seller.
      */
     async confirmHandover(ref: OrderRef & { buyer: Address }): Promise<TransactionInstruction[]> {
       const ix = await program.methods.confirmHandover().accountsStrict(releaseAccounts(ref)).instruction();

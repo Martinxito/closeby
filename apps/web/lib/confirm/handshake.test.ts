@@ -1,5 +1,5 @@
 // The one check that cannot be skipped from a browser: no release without the two-handed
-// hold (docs/decisions/0006-every-deal-closes-together.md). Storage is faked here so the
+// hold (docs/decisions/0008-every-deal-closes-together.md). Storage is faked here so the
 // rule itself is what is under test, not Supabase.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EscrowError } from '../escrow/types';
@@ -68,7 +68,7 @@ describe('releasing the money', () => {
 
   it('is refused, not allowed, when the database cannot answer', async () => {
     // A missing table or a dropped connection must never read as "go ahead". This is also
-    // what happens if migration 0005 was never run.
+    // what happens if migration 0006 was never run.
     stored.error = { message: 'relation "public.confirm_sessions" does not exist' };
     await expect(requireHandshake('1')).rejects.toThrow();
   });

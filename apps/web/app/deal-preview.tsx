@@ -4,7 +4,7 @@ import gsap from 'gsap';
 import Image from 'next/image';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-// The three beats of an in-person sale (docs/in-person-proposal.md and decision 0004),
+// The three beats of an in-person sale (docs/in-person-proposal.md and decision 0006),
 // told as movement. Only the money is ever held: the product stays with the seller the
 // whole time, which is why the last beat is a single simultaneous exchange rather than
 // two separate handovers.

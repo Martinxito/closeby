@@ -2,13 +2,13 @@
 
 - **Status:** Accepted, 28 Nov 2026.
 - **Decided by:** Alex.
-- **Supersedes:** [0004](0004-two-sided-confirmation.md), which put the hold behind a flag and only in in-person deals.
+- **Supersedes:** [0006](0006-two-sided-confirmation.md), which put the hold behind a flag and only in in-person deals.
 - **Supersedes:** [product.md](../product.md) rule 4 ("Confirmation is one button"), now for every kind of deal.
-- **Partly overtaken by [0007](0007-release-takes-both-signatures.md):** the program now takes both signatures, so the "what this does not do" section below is out of date — a digital deal can no longer be waited out, because nothing pays the seller on a timer any more.
+- **Partly overtaken by [0009](0009-release-takes-both-signatures.md):** the program now takes both signatures, so the "what this does not do" section below is out of date — a digital deal can no longer be waited out, because nothing pays the seller on a timer any more.
 
 ## Context
 
-[0004](0004-two-sided-confirmation.md) built the hold and kept it behind
+[0006](0006-two-sided-confirmation.md) built the hold and kept it behind
 `NEXT_PUBLIC_DUAL_CONFIRM` for in-person deals, because the surrounding flow was still
 moving. It has settled, and the hold is meant to be how Closeby closes a deal, not a setting.
 

@@ -92,7 +92,7 @@ describe('rules that must reject', () => {
     expectCode(() => run(delivered(), { type: 'refund_after_deadline', dealId: '1', signer: STRANGER }, T0 + 9999), 'InvalidStatus');
   });
 
-  it('leaves a Delivered order with no way out but confirming together (decision 0007)', () => {
+  it('leaves a Delivered order with no way out but confirming together (decision 0009)', () => {
     // No instruction moves a Delivered order's money on a timer any more. If the two never
     // confirm, the vault keeps it: that is the accepted cost of needing both signatures.
     const order = delivered();
@@ -125,7 +125,7 @@ describe('deadline outcomes pay the right party, never the caller', () => {
   });
 
   it('unlocked and silent after the review window: nobody is paid', () => {
-    // This used to pay the seller on its own. Since decision 0007 only the two signatures do.
+    // This used to pay the seller on its own. Since decision 0009 only the two signatures do.
     expectCode(() => run(delivered(), { type: 'confirm_handover', dealId: '1', signer: STRANGER }, T0 + 361), 'NotBuyer');
   });
 

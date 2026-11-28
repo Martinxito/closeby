@@ -8,7 +8,7 @@
 //
 // It creates a throwaway seller and buyer with no SOL, gives the buyer test USDC, and
 // runs create_order → fund. Then it writes the deal row with no asset, which needs
-// migration 0007. Costs about 0.01 Devnet SOL.
+// migration 0008. Costs about 0.01 Devnet SOL.
 //
 // One honest caveat: the program still demands a content hash at create_order, so the
 // on-chain order carries a placeholder while the deal row carries none. The screen keys
@@ -62,7 +62,7 @@ async function main(): Promise<void> {
   const order = await escrow.fetchOrder(seller.publicKey, dealId);
   if (order?.status !== 'Funded') fail(`Expected a Funded order, got ${order?.status}`);
 
-  // No content_hash and no file_path: the asset does not exist yet. Needs migration 0007.
+  // No content_hash and no file_path: the asset does not exist yet. Needs migration 0008.
   const response = await fetch(`${env.SUPABASE_URL}/rest/v1/deals`, {
     method: 'POST',
     headers: {

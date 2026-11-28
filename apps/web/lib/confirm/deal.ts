@@ -1,5 +1,5 @@
 // When a deal is waiting to be closed, and whose button is whose
-// (docs/decisions/0006-every-deal-closes-together.md).
+// (docs/decisions/0008-every-deal-closes-together.md).
 //
 // Pure and shared on purpose: the two screens use it to decide which button to draw, and the
 // server uses it to decide what to accept. If they disagreed, one of them would be lying.

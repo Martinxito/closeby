@@ -2,12 +2,12 @@
 
 - **Status:** Accepted and **live on Devnet**, 28 Nov 2026. 49 tests pass, and the on-chain binary's SHA-256 matches the build that passed them (upgrade `3iTKRVe…`, slot 527390178; see [program-plan.md](../program-plan.md#deployment-record)).
 - **Decided by:** Alex.
-- **Builds on:** [0006](0006-every-deal-closes-together.md), which made the two-handed hold the way a deal closes, enforced by our server.
+- **Builds on:** [0008](0008-every-deal-closes-together.md), which made the two-handed hold the way a deal closes, enforced by our server.
 - **Amends:** [escrow-changes.md](../escrow-changes.md), the agreement with the program owners. Breaking change: needs Aaron.
 
 ## Context
 
-[0006](0006-every-deal-closes-together.md) made both sides hold their button, and our server
+[0008](0008-every-deal-closes-together.md) made both sides hold their button, and our server
 refuse to release without it. But the program still took one signature, the buyer's. So the
 guarantee was: *our Next.js server believes both of you agreed*. Anyone calling the program
 directly skipped it entirely.
@@ -64,7 +64,7 @@ the **buyer**, so a seller who vanishes costs the buyer nothing.
 - Mock mode is unaffected: there are no signatures to collect, so the buyer posts the action
   and the server checks the handshake, as in 0006.
 - The two signatures meet in `confirm_sessions`
-  ([migration 0008](../../supabase/migrations/0008_release_signatures.sql)). A stored
+  ([migration 0009](../../supabase/migrations/0009_release_signatures.sql)). A stored
   signature is not a secret: it is only good for the one message it signs, and every one is
   checked against the message our own server built before it is kept.
 - The transaction is rebuilt if it sits unsigned for 45 seconds, because its blockhash goes

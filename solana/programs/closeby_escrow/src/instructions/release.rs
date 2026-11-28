@@ -1,5 +1,5 @@
 //! Money to the seller. One way in: `confirm_handover`, signed by both sides at once
-//! (docs/decisions/0007-release-takes-both-signatures.md).
+//! (docs/decisions/0009-release-takes-both-signatures.md).
 //!
 //! The program cannot see two thumbs on two screens. The two signatures on one
 //! transaction are that gesture, and they are the only thing that moves the vault to the

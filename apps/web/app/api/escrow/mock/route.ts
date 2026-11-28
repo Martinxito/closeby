@@ -26,7 +26,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    // A deal closes when both held the button together (decision 0006). The buyer's
+    // A deal closes when both held the button together (decision 0008). The buyer's
     // signature alone is not enough any more, here or in chain mode.
     if (action.type === 'confirm_handover') await requireHandshake(action.dealId);
     return NextResponse.json(await runMockAction(action));

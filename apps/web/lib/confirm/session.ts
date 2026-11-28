@@ -12,7 +12,7 @@ import { emptyState, tick, viewFor, type HoldEvent, type HoldState, type HoldSta
 export type PartyResult = { ok: true; role: Role } | { ok: false; status: number; code: string; message: string };
 
 /**
- * No deal closes without both people (decision 0006). This is where that is enforced: the
+ * No deal closes without both people (decision 0008). This is where that is enforced: the
  * program cannot see the other side's hold, so our routes refuse to build or run the release
  * until the handshake happened. In chain mode that bites, because we are the fee payer and
  * the buyer's embedded wallet has no SOL of its own to send a transaction without us.

@@ -102,7 +102,7 @@ describe('in-person orders', () => {
       const o = await t.scheduled();
       await expectError(send(t.confirmTx(o, stranger, seller), [stranger, seller]), 'NotBuyer');
       await expectError(send(t.confirmTx(o, seller, seller), [seller]), 'NotBuyer');
-      // Closing takes both: the buyer on their own cannot do it either (decision 0007).
+      // Closing takes both: the buyer on their own cannot do it either (decision 0009).
       await expectError(send(t.confirmTx(o), [buyer]), 'Signature verification failed');
     });
 

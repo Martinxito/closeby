@@ -44,7 +44,7 @@ export class RelayError extends Error {}
 
 /**
  * Sends a transaction whose user signatures were collected one at a time, from different
- * phones (decision 0007). `unsignedBase64` is exactly what prepareSponsored returned; each
+ * phones (decision 0009). `unsignedBase64` is exactly what prepareSponsored returned; each
  * signature was already checked against that same message before being kept, so all this
  * does is put them back in their slots and add the fee payer's.
  */

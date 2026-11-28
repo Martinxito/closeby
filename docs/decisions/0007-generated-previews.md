@@ -43,7 +43,7 @@ A field that asks the user not to shoot themselves is a field in the wrong place
 
 - The bucket accepts a different set of types: a wav for sound, and webm for video on browsers
   whose recorder cannot write mp4 (Chrome today writes webm, Safari writes mp4).
-  [Migration 0006](../../supabase/migrations/0006_generated_previews.sql) is what enforces it.
+  [Migration 0007](../../supabase/migrations/0007_generated_previews.sql) is what enforces it.
 - Video is recorded through `MediaRecorder` as it plays, so making the preview takes as long as
   the preview lasts: 15 seconds. If playing or recording fails, one stamped frame is used
   instead, which is still enough to show what is for sale.

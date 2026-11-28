@@ -22,7 +22,7 @@ export async function POST(request: Request) {
 
   try {
     // We are the fee payer, so refusing to build the transaction is a real door: the user's
-    // embedded wallet holds no SOL and cannot send it without us (decision 0006).
+    // embedded wallet holds no SOL and cannot send it without us (decision 0008).
     if (action.type === 'confirm_handover') await requireHandshake(action.dealId);
     const instructions = await instructionsFor(action);
     const prepared = await prepareSponsored(instructions, new PublicKey(signer));

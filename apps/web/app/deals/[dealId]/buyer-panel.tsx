@@ -49,7 +49,7 @@ export function BuyerPanel({ dealId, priceClp, order }: Props) {
   const actions = new Set(availableActions(order, me, now));
   const price = formatClp(priceClp);
   // Once the file is unlocked, closing the deal takes both people holding their button at the
-  // same time (decision 0006). Our server will not release the money without that.
+  // same time (decision 0008). Our server will not release the money without that.
   const holdRole = holdRoleFor(order, me);
 
   async function run(type: SimpleActionType) {

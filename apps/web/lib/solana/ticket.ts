@@ -59,7 +59,7 @@ export function verifyUserSignedTransaction(
 /**
  * That signer's own signature out of a signed transaction, or null if the slot is empty.
  * Used when the two sides sign the same transaction on different phones and the server
- * keeps each signature until both are in (decision 0007).
+ * keeps each signature until both are in (decision 0009).
  */
 export function signatureOf(tx: VersionedTransaction, signer: PublicKey): Uint8Array | null {
   const index = tx.message.staticAccountKeys.findIndex((k) => k.equals(signer));

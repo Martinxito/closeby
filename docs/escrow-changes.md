@@ -11,7 +11,7 @@
 ## ⚠️ Amendment, 28 Nov 2026 — needs Aaron's agreement
 
 Everything below this block is the agreement as accepted on 28 Nov at 00:45. Two rows of it
-have since changed, by [decision 0007](decisions/0007-release-takes-both-signatures.md).
+have since changed, by [decision 0009](decisions/0009-release-takes-both-signatures.md).
 This is a **breaking change to the program** (the IDL loses an instruction and
 `confirm_handover` gains an account), so it needs the program owners to agree before the
 upgrade goes out, the same way the original did.

@@ -1,4 +1,4 @@
--- Closeby: two-sided confirmation (docs/decisions/0004-two-sided-confirmation.md).
+-- Closeby: two-sided confirmation (docs/decisions/0006-two-sided-confirmation.md).
 -- Run after 0004 in Supabase → SQL Editor (project "closeby").
 --
 -- The handshake itself: buyer and seller hold their button and the deal closes only when

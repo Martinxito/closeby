@@ -197,7 +197,7 @@ export class Testbed {
     this.program.methods.refundAfterDeadline().accountsPartial(this.vaultAccounts(o, who, { buyerToken: to }));
 
   /**
-   * Closing the deal takes both signatures (decision 0007), so this one names the two
+   * Closing the deal takes both signatures (decision 0009), so this one names the two
    * sides instead of a single caller. Send it with `[buyer, seller]`.
    */
   confirmTx = (o: OrderRef, buyer = this.buyer, seller = this.seller, to = this.sellerToken) =>

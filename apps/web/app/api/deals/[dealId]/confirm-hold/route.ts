@@ -1,4 +1,4 @@
-// The two-handed confirmation (docs/decisions/0004-two-sided-confirmation.md).
+// The two-handed confirmation (docs/decisions/0006-two-sided-confirmation.md).
 //
 //   POST { pressed }  "I am holding my button" / "I let go". The server stamps the moment
 //                     the report arrives and answers with what this side should see.

@@ -2,7 +2,7 @@
 
 **Status:** proposal, 28 Nov 2026. **Program owner if approved:** Alex, with Aaron.
 **Decided by:** Alex (flow). **Builds on:** [flows/digital-sale.md](flows/digital-sale.md) and
-[decisions/0004](decisions/0004-two-sided-confirmation.md).
+[decisions/0004](decisions/0006-two-sided-confirmation.md).
 
 ## What it adds
 
@@ -18,7 +18,7 @@ pays, and the seller works knowing the money is already held.
    and the seller commits the original's hash on chain.
 4. The buyer sees that derived preview. It is proof the work exists and matches what was
    asked, and it cannot be downloaded.
-5. Both sides hold the button together ([0004](decisions/0004-two-sided-confirmation.md)) and
+5. Both sides hold the button together ([0006](decisions/0006-two-sided-confirmation.md)) and
    the buyer signs the release.
 
 **Why the preview carries the trust.** It can only be produced from the original, on our
