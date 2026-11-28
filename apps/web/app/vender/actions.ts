@@ -33,7 +33,7 @@ import {
 } from '@/lib/storage';
 
 const SAME_PREVIEW_ERROR =
-  'La vista previa no puede ser el archivo completo: cualquiera podría descargarlo sin pagar. Sube solo una muestra.';
+  'La vista previa no puede ser el activo digital completo: cualquiera podría descargarlo sin pagar. Sube solo una muestra.';
 
 type Result<T> = ({ ok: true } & T) | { ok: false; error: string };
 
@@ -43,8 +43,8 @@ export type PrepareSaleInput = {
 };
 
 export async function prepareSale(input: PrepareSaleInput): Promise<Result<{ dealId: string; file: SignedUpload; preview: SignedUpload | null }>> {
-  if (!input.file || input.file.size <= 0) return { ok: false, error: 'Elige el archivo que quieres vender.' };
-  if (input.file.size > MAX_FILE_BYTES) return { ok: false, error: 'El archivo puede pesar hasta 50 MB.' };
+  if (!input.file || input.file.size <= 0) return { ok: false, error: 'Elige el activo digital que quieres vender.' };
+  if (input.file.size > MAX_FILE_BYTES) return { ok: false, error: 'El activo digital puede pesar hasta 50 MB.' };
   if (input.preview) {
     if (input.preview.size > MAX_PREVIEW_BYTES) return { ok: false, error: 'La vista previa puede pesar hasta 10 MB.' };
     if (!PREVIEW_TYPES.includes(input.preview.type)) {
@@ -93,7 +93,7 @@ export async function publishSale(input: PublishSaleInput): Promise<Result<{ dea
   // Paths must belong to this deal, so nobody can publish someone else's upload.
   const prefix = `${input.dealId}/`;
   if (!input.filePath.startsWith(prefix) || (input.previewPath && !input.previewPath.startsWith(prefix))) {
-    return { ok: false, error: 'Archivo no válido.' };
+    return { ok: false, error: 'Activo digital no válido.' };
   }
 
   const seller = await authenticateToken(input.accessToken);
@@ -107,8 +107,8 @@ export async function publishSale(input: PublishSaleInput): Promise<Result<{ dea
 
     // 2. Recompute the hash from what is actually stored, and compare with the order.
     const storedHash = await hashStoredFile(FILES_BUCKET, input.filePath);
-    if (!storedHash) return { ok: false, error: 'El archivo no terminó de subir. Intenta de nuevo.' };
-    if (storedHash !== order.contentHash) return { ok: false, error: 'El archivo cambió durante la subida. Intenta de nuevo.' };
+    if (!storedHash) return { ok: false, error: 'El activo digital no terminó de subir. Intenta de nuevo.' };
+    if (storedHash !== order.contentHash) return { ok: false, error: 'El activo digital cambió durante la subida. Intenta de nuevo.' };
 
     let previewUrl: string | null = null;
     if (input.previewPath) {

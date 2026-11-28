@@ -1,7 +1,7 @@
 'use client';
 
 // Buyer side of a digital deal (docs/flows/digital-sale.md, steps 3–5):
-// buy → unlock (point of no return) → download → "Recibí el archivo" → seller paid.
+// buy → unlock (point of no return) → download → "Recibí el activo digital" → seller paid.
 // Every button comes from `availableActions`, so the screen never offers something the
 // escrow rules would reject. After each action we re-render the server page, which
 // re-reads the order: the screen trusts the escrow, not its own memory.
@@ -23,7 +23,7 @@ const ERRORS: Partial<Record<EscrowErrorCode, string>> = {
   BuyerIsSeller: 'No puedes comprar tu propia venta.',
   InvalidStatus: 'La venta cambió mientras tanto. Ya la actualizamos.',
   NotBuyer: 'Solo quien compró puede hacer esto.',
-  ClaimWindowClosed: 'Se acabó el plazo para desbloquear el archivo.',
+  ClaimWindowClosed: 'Se acabó el plazo para desbloquear el activo digital.',
   InsufficientFunds: 'No tienes saldo suficiente. Carga saldo de prueba en la página de inicio.',
   DeadlineNotReached: 'Todavía no se cumple el plazo.',
   Unauthorized: 'Tu sesión expiró. Vuelve a entrar.',
@@ -102,13 +102,13 @@ export function BuyerPanel({ dealId, priceClp, order }: Props) {
 
       {actions.has('open_delivery') && !confirmingUnlock && (
         <button type="button" className="button button-primary" disabled={busy !== null} onClick={() => setConfirmingUnlock(true)}>
-          Desbloquear archivo
+          Desbloquear activo digital
         </button>
       )}
       {actions.has('open_delivery') && confirmingUnlock && (
         <div className="stack">
           <p>
-            <strong>Al desbloquear el archivo ya no podrás cancelar.</strong> Revisa la vista previa antes de seguir.
+            <strong>Al desbloquear el activo digital ya no podrás cancelar.</strong> Revisa la vista previa antes de seguir.
           </p>
           <button type="button" className="button button-primary" disabled={busy !== null} onClick={() => run('open_delivery')}>
             {busy === 'open_delivery' ? 'Desbloqueando…' : 'Sí, desbloquear'}
@@ -121,13 +121,13 @@ export function BuyerPanel({ dealId, priceClp, order }: Props) {
 
       {isBuyer && canDownload(order, me) && (
         <button type="button" className="button" disabled={busy !== null} onClick={download}>
-          {busy === 'download' ? 'Preparando descarga…' : 'Descargar archivo'} <span aria-hidden="true">↓</span>
+          {busy === 'download' ? 'Preparando descarga…' : 'Descargar activo digital'} <span aria-hidden="true">↓</span>
         </button>
       )}
 
       {actions.has('confirm_handover') && (
         <button type="button" className="button button-primary" disabled={busy !== null} onClick={() => run('confirm_handover')}>
-          {busy === 'confirm_handover' ? 'Pagando al vendedor…' : 'Recibí el archivo: pagar al vendedor'}
+          {busy === 'confirm_handover' ? 'Pagando al vendedor…' : 'Recibí el activo digital: pagar al vendedor'}
         </button>
       )}
 
@@ -166,23 +166,23 @@ function Status({ order, isBuyer, isSeller, price, now }: { order: Order; isBuye
     case 'Created':
       return isSeller
         ? line('Esta es tu venta', 'Comparte el link con tu comprador.')
-        : line('Disponible', 'Tu plata queda protegida: el vendedor recibe el pago solo cuando confirmes que recibiste el archivo.');
+        : line('Disponible', 'Tu plata queda protegida: el vendedor recibe el pago solo cuando confirmes que recibiste el activo digital.');
     case 'Funded': {
       const expired = now > (order.claimDeadline ?? 0);
       if (expired) return line('El plazo para desbloquear terminó', 'La plata vuelve completa al comprador.');
-      if (isBuyer) return line('Plata reservada', `Tienes ${countdown(order.claimDeadline, now)} para desbloquear el archivo. Hasta entonces puedes cancelar.`);
-      return line('Alguien ya compró este archivo');
+      if (isBuyer) return line('Plata reservada', `Tienes ${countdown(order.claimDeadline, now)} para desbloquear el activo digital. Hasta entonces puedes cancelar.`);
+      return line('Alguien ya compró este activo digital');
     }
     case 'Delivered': {
       const expired = now > (order.releaseDeadline ?? 0);
       if (isBuyer && !expired) {
-        return line('Archivo desbloqueado', `Descárgalo y confirma. Si no confirmas en ${countdown(order.releaseDeadline, now)}, se le paga al vendedor automáticamente.`);
+        return line('Activo digital desbloqueado', `Descárgalo y confirma. Si no confirmas en ${countdown(order.releaseDeadline, now)}, se le paga al vendedor automáticamente.`);
       }
-      if (expired) return line('Plazo de revisión cumplido', 'El comprador ya tiene el archivo: corresponde pagarle al vendedor.');
-      return line('El comprador ya tiene el archivo');
+      if (expired) return line('Plazo de revisión cumplido', 'El comprador ya tiene el activo digital: corresponde pagarle al vendedor.');
+      return line('El comprador ya tiene el activo digital');
     }
     case 'Released':
-      return isBuyer ? line('✅ Trato hecho', `Le pagaste ${price} al vendedor. Puedes volver a descargar tu archivo.`) : line('✅ Trato hecho');
+      return isBuyer ? line('✅ Trato hecho', `Le pagaste ${price} al vendedor. Puedes volver a descargar tu activo digital.`) : line('✅ Trato hecho');
     case 'Refunded':
       return isBuyer ? line('Te devolvimos tu plata', `${price} volvieron a tu saldo.`) : line('Esta compra se canceló');
     default:

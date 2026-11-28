@@ -41,7 +41,7 @@ export default async function DealPage({ params }: PageProps<'/deals/[dealId]'>)
     <>
       <SiteHeader deal />
       <main className="app-page stack">
-        <p className="eyebrow">{deal.kind === 'digital' ? 'Archivo con pago protegido' : 'Compraventa en persona'}</p>
+        <p className="eyebrow">{deal.kind === 'digital' ? 'Activo digital con pago protegido' : 'Junta presencial'}</p>
         <h1>{deal.title}</h1>
         <p>
           <strong>{formatClp(deal.price_clp)}</strong>

@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 const steps = [
   { label: 'Pago', status: 'Plata reservada', detail: 'El comprador paga. La plata queda protegida y el vendedor todavía no la recibe.', symbol: '↳' },
-  { label: 'Archivo', status: 'Archivo desbloqueado', detail: 'El comprador desbloquea y descarga el archivo que compró.', symbol: '↓' },
+  { label: 'Activo digital', status: 'Activo digital desbloqueado', detail: 'El comprador desbloquea y descarga el activo digital que compró.', symbol: '↓' },
   { label: 'Listo', status: 'Trato hecho', detail: 'El comprador confirma con un botón y la plata llega al vendedor al instante.', symbol: '✓' },
 ];
 

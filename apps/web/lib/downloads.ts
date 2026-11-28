@@ -5,7 +5,7 @@ import { UserError } from './user-error';
 /** Asks our server for a 5-minute download link and starts the download. */
 export async function downloadPurchasedFile(dealId: string, wallet: Wallet): Promise<void> {
   const token = await wallet.getAccessToken();
-  if (!token) throw new UserError('Entra para descargar tu archivo.');
+  if (!token) throw new UserError('Entra para descargar tu activo digital.');
 
   const response = await fetch(`/api/deals/${dealId}/download`, {
     method: 'POST',
