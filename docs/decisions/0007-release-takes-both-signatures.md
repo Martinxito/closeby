@@ -1,6 +1,6 @@
 # 0007: Paying the seller takes both signatures, on-chain
 
-- **Status:** Accepted, 28 Nov 2026. Built and tested locally (49 tests pass); **not yet deployed to Devnet** — see Consequences.
+- **Status:** Accepted and **live on Devnet**, 28 Nov 2026. 49 tests pass, and the on-chain binary's SHA-256 matches the build that passed them (upgrade `3iTKRVe…`, slot 527390178; see [program-plan.md](../program-plan.md#deployment-record)).
 - **Decided by:** Alex.
 - **Builds on:** [0006](0006-every-deal-closes-together.md), which made the two-handed hold the way a deal closes, enforced by our server.
 - **Amends:** [escrow-changes.md](../escrow-changes.md), the agreement with the program owners. Breaking change: needs Aaron.
@@ -51,10 +51,10 @@ the **buyer**, so a seller who vanishes costs the buyer nothing.
 
 ## Consequences
 
-- **Built and tested, not deployed.** `anchor build --arch v0` produces the program and the
-  49 tests pass against a local validator. Devnet still runs the old program, so until
-  someone with the upgrade authority pushes the upgrade, **chain mode is broken**: the
-  deployed program still expects one signer where the web now sends two.
+- **Live.** Devnet runs this program as of slot 527390178, and the bytes up there hash to
+  the same SHA-256 as the local build that passed the 49 tests, so what is deployed is what
+  was tested. Existing orders are unaffected: `state.rs` did not change, so the `Order`
+  account layout is identical and nothing needed migrating on-chain.
 - `solana/idl/*` is the output of `anchor build`. (It was hand-edited first, to keep the repo
   compiling before the toolchain existed; the generated file turned out to match it exactly —
   same accounts, same flags, same discriminators — and replaced it.) The `confirm_handover`

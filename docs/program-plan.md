@@ -159,6 +159,7 @@ Fill in after step 6 and 7:
 | Test USDC mint | `9REWY6ZAJbt6UaH1nLetb6i7tApvLWzr9m3TSo5ZCnkz` (6 decimals; authority = web fee payer `DhuJTzRRuLLHdHt5BsreqvZR9i8qiskVktprDsUF64BA`) |
 | `digital_claim_secs` / `digital_review_secs` | 600 / 300 |
 | Deploy transaction | `TWcRsxwuWaLiXqcMMuSej1ZpejzpHSndLL8CddNfmWhJPTgewwpDKg9qgqFGv3LYBVvCP4rEQc2mDiBvCi1qtVi` |
+| Upgrade (two signatures to release, decision 0007, Sat 20:20) | `3iTKRVePHE7d6WW5rhvBAHhMrx9VJPex9f4rY3pFCyiVaxFWVv8d65ydXUqSUgkyLSYKZtNH78Np8fPPBjGX3P9G` (slot 527390178; no `extend` needed, the new program is smaller at 322 984 bytes; on-chain binary SHA-256 `9c82fbdc40229bf25a707828d84a0d5d4e5f056ba50e36e1bc1fd5a66e859e22` matches the local `.so` that passed the 49 tests). `confirm_handover` now takes the buyer's **and** the seller's signature; `release_after_deadline` is gone. |
 | Upgrade (in-person orders, PR #21, Sat 11:30) | `5kvykfoJ4ehG2aRHBLynWpS1NCoiiGx17qDJ2CcmnBnQL1GQrrwv6vDqQ5pEMK383DwPGyoY6c8ZkCeF8pJh5QHp` (slot 527259859; extended by 16384 bytes first; on-chain binary SHA-256 matches `anchor build --arch v0`; digital smoke test passed after it) |
 | Upgrade (modular version, Sat 02:30) | `rbHYoJmM6a5XRxMXbuGdLfNkvpLAKhmYcLs8rp9uwfJm9dNgt3K8u2zzsY6YspS8dqzn2UrDHAPHdvJkpUN1UHt` (slot 527210822; on-chain binary SHA-256 matches `anchor build --arch v0`) |
 | Upgrade authority | `J2m4KAUHetgikUpGYgGVtDw7tuhKVXzgcouTycjJavix` |
