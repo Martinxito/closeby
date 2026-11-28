@@ -218,11 +218,30 @@ pnpm --filter @closeby/web build
 | [`supabase/migrations`](supabase/migrations) | Database schema and access rules |
 | [`docs`](docs) | Product rules, flows, program contract, plan and decision records ([start here](docs/README.md)) |
 
+## Built during the hackathon
+
+All the code in this repository was written during the Dev3pack hackathon (27–29 Nov 2026). The git history starts on **Friday 27 Nov at 14:30** with the project context and the repository setup; there is no earlier code.
+
+**Before the event** the team only had the idea (first as in-person secondhand sales, see [`CLOSEBY_CONTEXT.md`](CLOSEBY_CONTEXT.md)) and the Closeby brand mark, used for the logo and favicon.
+
+**During the event**, in order:
+
+| When (Chile time) | What |
+| --- | --- |
+| Fri 27, 14:30–16:00 | Repository, monorepo and Next.js app; Devnet signing spike; first escrow integration proposal |
+| Fri 27, 19:00–21:00 | Supabase schema with server-only access; CI; product decisions (digital goods first, invisible wallet with Privy); publishing a digital sale with private storage and hash check; server-verified identity and buyer-only downloads; fees paid by our server and test balance; the full buyer flow on a mock escrow |
+| Sat 28, 01:30–09:00 | The Anchor escrow program with tests, deployed to Devnet with its IDL; modular refactor; TypeScript client and Devnet smoke test |
+| Sat 28, 09:40–11:00 | Web connected to the program on Devnet; Privy login; plain Chilean Spanish everywhere; README for the jury; submission texts |
+| Sat 28, 10:50–12:20 | In-person sales on the same program (program upgrade on Devnet and web flow); calendar files for meetings; logo, favicon and banner |
+| Sat 28, 18:00–19:15 | AI file check with Gemini; the AI reviewer signing its verdicts on Solana; video script and code tour |
+
+**Not ours**: open-source libraries and services we build on, such as Anchor, the SPL Token and Memo programs, `@solana/web3.js`, Next.js, Privy, Supabase and the Gemini API. The full history is in the [commit log](https://github.com/Martinxito/closeby/commits/main).
+
 ## Status and next steps
 
-- **Working on Devnet**: the full digital flow above, with users who hold no SOL.
+- **Working on Devnet**: the full digital flow above, with users who hold no SOL; in-person sales on the same program; and the AI reviewer, whose verdicts are signed on Solana.
 - **Login**: email or Google through **Privy**, with a Solana embedded wallet created on first login and signing in the background (no pop-ups), verified end to end on Devnet. A test-wallet mode remains for local development. Pollar was evaluated and ruled out because its managed Solana wallets cannot sign custom program instructions ([decision 0003](docs/decisions/0003-invisible-wallet.md)).
-- **Next**: in-person sales on the same program ([proposal](docs/in-person-proposal.md)), disputes with a mediator, real USDC with a CLP on-ramp, and fresh keys and an audit before any mainnet use.
+- **Next**: disputes with a mediator, letting buyers ask the AI reviewer about the file before paying, real USDC with a CLP on-ramp, a paid Gemini tier before real users' files, and fresh keys and an audit before any mainnet use.
 
 ## Team
 
