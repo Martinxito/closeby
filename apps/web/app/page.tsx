@@ -27,18 +27,20 @@ export default function HomePage() {
         <section className="guide" id="como-funciona" aria-labelledby="guide-title">
           <div className="page-width guide-inner">
             <h2 id="guide-title">Cómo funciona</h2>
-            <details>
-              <summary>¿Cómo entro a una venta?</summary>
-              <p>Abre el link que te compartieron por chat o escanea el QR. Los dos llevan a la misma página.</p>
-            </details>
-            <details>
-              <summary>¿Cuándo recibe la plata el vendedor?</summary>
-              <p>Cuando el comprador desbloquea el activo digital y confirma que lo recibió. Si no confirma a tiempo, se le paga igual al vendedor.</p>
-            </details>
-            <details>
-              <summary>¿Y si me arrepiento antes de abrir el activo digital?</summary>
-              <p>Mientras no desbloquees el activo digital puedes cancelar, y te devolvemos toda la plata.</p>
-            </details>
+            <div className="guide-questions">
+              <details>
+                <summary>¿Cómo entro a una venta?</summary>
+                <p>Abre el link que te compartieron por chat o escanea el QR. Los dos llevan a la misma página.</p>
+              </details>
+              <details>
+                <summary>¿Cuándo recibe la plata el vendedor?</summary>
+                <p>Cuando el comprador desbloquea el activo digital y confirma que lo recibió. Si no confirma a tiempo, se le paga igual al vendedor.</p>
+              </details>
+              <details>
+                <summary>¿Y si me arrepiento antes de abrir el activo digital?</summary>
+                <p>Mientras no desbloquees el activo digital puedes cancelar, y te devolvemos toda la plata.</p>
+              </details>
+            </div>
           </div>
         </section>
       </main>
