@@ -244,9 +244,9 @@ button:enabled, summary { cursor: pointer; }
   font: inherit;
   backdrop-filter: blur(8px);
 }
-/* The stage tells the deal instead of decorating it: the money travels from the buyer to
-   Closeby and then to the seller, and the asset comes back the other way. Every moving
-   part animates transform only. */
+/* The stage tells the deal instead of decorating it. In an in-person sale only the money
+   is ever held, so it travels buyer -> Closeby -> seller while the product waits with the
+   seller and crosses in one move at the end. Every moving part animates transform only. */
 /* Anchored below the title bar, not to the stage edge: the stage is much shorter on a
    phone, and measuring the bands from the top let the money chip ride up into the bar. */
 .flow {
@@ -333,14 +333,65 @@ button:enabled, summary { cursor: pointer; }
   letter-spacing: -0.015em;
   white-space: nowrap;
 }
-.flow-chip-asset {
+.flow-chip-item {
   top: 80%;
   width: 2.35rem;
   height: 2.35rem;
   padding: 0.28rem;
   border-radius: 0.82rem;
 }
-.flow-chip-asset img { border-radius: 0.56rem; object-fit: cover; }
+.flow-chip-item img { border-radius: 0.56rem; object-fit: cover; }
+
+/* The shared hold. Both halves fill towards the centre and meet, because the deal closes
+   on the overlap and not on either side pressing first (docs/decisions/0004, rule 2).
+   It sits in the product's lane but stops well short of the parked product chip. */
+.flow-hold {
+  position: absolute;
+  left: 50%;
+  top: 80%;
+  width: 42%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.22rem;
+  /* Base transform so the control is still centred when the animation is switched off. */
+  transform: translate(-50%, -50%);
+  animation: hold-appear 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.flow-hold-side {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 2.05rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #fffffff0;
+  border-radius: 0.78rem;
+  background: #ffffffb5;
+  box-shadow: 0 7px 18px -7px #3a3f8a73, inset 0 1px 0 #fff;
+}
+.flow-hold-fill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(153deg, #7167cf, #4543a3 70%, #343783);
+  transform: scaleX(0);
+  animation: hold-fill 1500ms cubic-bezier(0.37, 0, 0.26, 1) 260ms both;
+}
+.flow-hold-side[data-side='left'] .flow-hold-fill { transform-origin: left center; }
+.flow-hold-side[data-side='right'] .flow-hold-fill { transform-origin: right center; }
+.flow-hold-side small {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  animation: hold-ink 1500ms cubic-bezier(0.37, 0, 0.26, 1) 260ms both;
+}
+@keyframes hold-appear {
+  from { opacity: 0; transform: translate(-50%, -36%) scale(0.94); }
+  to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes hold-fill { to { transform: scaleX(1); } }
+@keyframes hold-ink { 0%, 62% { color: #3c4277; } 100% { color: #fff; } }
 
 .preview-body { padding: 0.62rem 0.35rem 0.37rem; }
 .preview-item {
@@ -512,6 +563,12 @@ button:enabled, summary { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: 0s !important; }
+  /* The rule above only kills transitions. These are keyframe animations, so they need
+     their own off switch, each landing on the state it would have ended in. */
+  .flow-hold { animation: none; }
+  .flow-hold-fill { animation: none; transform: scaleX(1); }
+  .flow-hold-side small { animation: none; color: #fff; }
+  .step-progress { animation: none; }
 }
 
 /* ---------------------------------------------------------------------------

@@ -4,34 +4,43 @@ import gsap from 'gsap';
 import Image from 'next/image';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-// The three beats of a digital sale (docs/flows/digital-sale.md), told as movement:
-// the money goes buyer -> Closeby -> seller, and the asset comes back the other way.
-// `money` and `asset` are the node each chip rests on at the end of the step: 0 is the
+// The three beats of an in-person sale (docs/in-person-proposal.md and decision 0004),
+// told as movement. Only the money is ever held: the product stays with the seller the
+// whole time, which is why the last beat is a single simultaneous exchange rather than
+// two separate handovers.
+//
+// `money` and `item` are the node each chip rests on at the end of the step: 0 is the
 // buyer, 1 is Closeby, 2 is the seller.
 const steps = [
   {
     label: 'Pago',
     status: 'Plata reservada',
-    detail: 'El comprador paga. La plata queda protegida y el vendedor todavía no la recibe.',
+    detail: 'El comprador paga al reservar. La plata queda protegida y el vendedor todavía no la recibe.',
     symbol: '↳',
     money: 1,
-    asset: 1,
+    item: 2,
+    active: [0, 1],
+    hold: false,
   },
   {
-    label: 'Entrega',
-    status: 'Activo digital desbloqueado',
-    detail: 'El comprador desbloquea y descarga lo que compró.',
-    symbol: '↓',
+    label: 'Acuerdo',
+    status: 'Mantienen presionado los dos',
+    detail: 'Se juntan y mantienen presionado a la vez. El trato cierra solo si coinciden tres segundos.',
+    symbol: '⊙',
     money: 1,
-    asset: 0,
+    item: 2,
+    active: [0, 2],
+    hold: true,
   },
   {
     label: 'Listo',
     status: 'Trato hecho',
-    detail: 'El comprador confirma con un botón y la plata llega al vendedor al instante.',
+    detail: 'El producto pasa al comprador y la plata al vendedor, en el mismo momento.',
     symbol: '✓',
     money: 2,
-    asset: 0,
+    item: 0,
+    active: [0, 2],
+    hold: false,
   },
 ];
 
@@ -51,7 +60,7 @@ export default function DealPreview() {
   const stage = useRef<HTMLDivElement>(null);
   const flow = useRef<HTMLDivElement>(null);
   const money = useRef<HTMLDivElement>(null);
-  const asset = useRef<HTMLDivElement>(null);
+  const item = useRef<HTMLDivElement>(null);
   const width = useRef(0);
   const [measured, setMeasured] = useState(0);
 
@@ -136,37 +145,59 @@ export default function DealPreview() {
     return () => motion.revert();
   }, []);
 
-  // One timeline per step. Each chip is told where it comes from, so looping back to the
+  // One timeline per beat. Each chip is told where it comes from, so looping back to the
   // first step never reads as the money sliding backwards out of the seller's hands.
   useLayoutEffect(() => {
     const rail = flow.current;
     const bill = money.current;
-    const goods = asset.current;
+    const goods = item.current;
     if (!rail || !bill || !goods) return;
 
     const hop = rail.clientWidth / 3;
     const at = (node: number) => hop * (node + 0.5);
-    const previous = steps[(selected + steps.length - 1) % steps.length];
+    const place = { xPercent: -50, yPercent: -50 };
 
     const motion = gsap.matchMedia();
     motion.add('(prefers-reduced-motion: no-preference)', () => {
       const travel = gsap.timeline({ defaults: { duration: 0.95, ease: 'power3.inOut' } });
-      travel
-        .fromTo(bill, { x: at(previous.money), xPercent: -50, yPercent: -50 }, { x: at(step.money) }, 0)
-        .fromTo(goods, { x: at(previous.asset), xPercent: -50, yPercent: -50 }, { x: at(step.asset) }, 0);
 
-      // The asset has nothing to show until it leaves Closeby for the first time.
-      if (selected === 0) travel.fromTo(bill, { opacity: 0, scale: 0.72 }, { opacity: 1, scale: 1, duration: 0.5, ease: 'back.out(2)' }, 0);
+      if (selected === 0) {
+        // Top of the loop: everything snaps back into place and only the payment travels.
+        travel
+          .set(goods, { ...place, x: at(steps[0].item), opacity: 1, scale: 1 })
+          .fromTo(
+            bill,
+            { ...place, x: at(0), opacity: 0, scale: 0.72 },
+            { x: at(steps[0].money), opacity: 1, scale: 1, ease: 'back.out(1.5)' },
+            0,
+          );
+      } else if (selected === 1) {
+        // Nothing moves while they agree. That stillness is the point: the money is held
+        // and the product is still in the seller's hands until both of them press. The
+        // product recedes so it stops reading as a third button next to the two halves.
+        travel
+          .set(bill, { ...place, x: at(step.money) })
+          .set(goods, { ...place, x: at(step.item) }, 0)
+          .to(goods, { opacity: 0.6, scale: 0.88, duration: 0.35, ease: 'power2.out' }, 0);
+      } else {
+        // The moment the whole product exists for: both change hands at once.
+        travel
+          .set(goods, { opacity: 1, scale: 1 }, 0)
+          .fromTo(bill, { ...place, x: at(steps[1].money) }, { x: at(step.money) }, 0)
+          .fromTo(goods, { ...place, x: at(steps[1].item) }, { x: at(step.item) }, 0)
+          .to([bill, goods], { scale: 1.07, duration: 0.17, yoyo: true, repeat: 1, ease: 'power2.out' }, 0.82);
+      }
+
       return () => travel.kill();
     });
 
     motion.add('(prefers-reduced-motion: reduce)', () => {
-      gsap.set(bill, { x: at(step.money), xPercent: -50, yPercent: -50, opacity: 1, scale: 1 });
-      gsap.set(goods, { x: at(step.asset), xPercent: -50, yPercent: -50 });
+      gsap.set(bill, { ...place, x: at(step.money), opacity: 1, scale: 1 });
+      gsap.set(goods, { ...place, x: at(step.item), opacity: 1, scale: 1 });
     });
 
     return () => motion.revert();
-  }, [selected, step.money, step.asset, measured]);
+  }, [selected, step.money, step.item, measured]);
 
   useLayoutEffect(() => {
     if (!content.current) return;
@@ -192,7 +223,7 @@ export default function DealPreview() {
     >
       <div className="preview-stage" data-step={selected} ref={stage}>
         <div className="preview-bar">
-          <h2 id="demo-title">Simulación del trato</h2>
+          <h2 id="demo-title">Simulación: trato en persona</h2>
           <span>Sin plata real</span>
         </div>
 
@@ -201,27 +232,38 @@ export default function DealPreview() {
 
           <div className="flow-nodes" data-step={selected}>
             {nodes.map((name, index) => (
-              <div
-                key={name}
-                className="flow-node"
-                data-active={index === step.money || index === step.asset}
-              >
+              <div key={name} className="flow-node" data-active={step.active.includes(index)}>
                 <span className="flow-dot" />
                 <small>{name}</small>
               </div>
             ))}
           </div>
 
-          <div className="flow-chip flow-chip-asset" ref={asset}>
+          <div className="flow-chip flow-chip-item" ref={item}>
             <Image src="/demo-headphones.webp" alt="" width={26} height={26} />
           </div>
+
+          {/* Both fills grow towards the centre: only the overlap closes the deal
+              (docs/decisions/0004, rule 2). Keyed so the fill restarts on every pass. */}
+          {step.hold && (
+            <div className="flow-hold" key={selected}>
+              <span className="flow-hold-side" data-side="left">
+                <span className="flow-hold-fill" />
+                <small>comprador</small>
+              </span>
+              <span className="flow-hold-side" data-side="right">
+                <span className="flow-hold-fill" />
+                <small>vendedor</small>
+              </span>
+            </div>
+          )}
         </div>
       </div>
 
       <div className="preview-body">
         <div className="preview-item">
           <Image src="/demo-headphones.webp" alt="" width={42} height={42} />
-          <strong>Beat trap con licencia</strong>
+          <strong>Audífonos con cancelación de ruido</strong>
           <span>$45.000</span>
         </div>
         <div className="preview-status" aria-live={pinned ? 'polite' : 'off'} ref={content}>
