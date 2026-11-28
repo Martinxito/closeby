@@ -396,7 +396,7 @@ export type ClosebyEscrow = {
         {
           "name": "sellerToken",
           "docs": [
-            "Must belong to the recorded seller: the caller cannot redirect the payment."
+            "Must belong to the recorded seller: a signature cannot redirect the payment."
           ],
           "writable": true
         },

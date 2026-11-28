@@ -184,7 +184,7 @@ To create your own fee payer and test mint instead, run `pnpm --filter @closeby/
 
 ```sh
 pnpm --filter @closeby/solana build         # anchor build --arch v0
-pnpm --filter @closeby/solana test          # 48 tests on a local validator
+pnpm --filter @closeby/solana test          # 49 tests on a local validator
 pnpm --filter @closeby/solana smoke:devnet  # create → fund → unlock → confirm on Devnet, users without SOL
 ```
 

@@ -1,6 +1,6 @@
 # 0007: Paying the seller takes both signatures, on-chain
 
-- **Status:** Accepted, 28 Nov 2026. **The program change is written but not built or deployed** — see Consequences.
+- **Status:** Accepted, 28 Nov 2026. Built and tested locally (49 tests pass); **not yet deployed to Devnet** — see Consequences.
 - **Decided by:** Alex.
 - **Builds on:** [0006](0006-every-deal-closes-together.md), which made the two-handed hold the way a deal closes, enforced by our server.
 - **Amends:** [escrow-changes.md](../escrow-changes.md), the agreement with the program owners. Breaking change: needs Aaron.
@@ -51,13 +51,16 @@ the **buyer**, so a seller who vanishes costs the buyer nothing.
 
 ## Consequences
 
-- **The program is not deployed.** The Rust, the IDL, the client and the tests are written,
-  but this machine has no Anchor or Solana CLI, so nothing was built, no test was run and
-  Devnet still runs the old program. Until someone runs `anchor build`, the 48 tests and the
-  upgrade, **chain mode is broken**: the deployed program still expects one signer.
-- `solana/idl/*` was hand-edited to keep the repo compiling. `anchor build` regenerates it
-  and its output wins. The `confirm_handover` discriminator is derived from the instruction
-  name, which did not change, so it stays the same.
+- **Built and tested, not deployed.** `anchor build --arch v0` produces the program and the
+  49 tests pass against a local validator. Devnet still runs the old program, so until
+  someone with the upgrade authority pushes the upgrade, **chain mode is broken**: the
+  deployed program still expects one signer where the web now sends two.
+- `solana/idl/*` is the output of `anchor build`. (It was hand-edited first, to keep the repo
+  compiling before the toolchain existed; the generated file turned out to match it exactly —
+  same accounts, same flags, same discriminators — and replaced it.) The `confirm_handover`
+  discriminator comes from the instruction name, which did not change, so it stays the same.
+- Building on a machine whose Rust comes from the distribution rather than rustup needs two
+  extra flags; see [program-plan.md](../program-plan.md).
 - Mock mode is unaffected: there are no signatures to collect, so the buyer posts the action
   and the server checks the handshake, as in 0006.
 - The two signatures meet in `confirm_sessions`

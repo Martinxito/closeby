@@ -22,7 +22,7 @@ If the program is late, block 4 shrinks and the real flow may not be ready for t
 
 Digital orders only. In this order:
 
-`init_config`, `create_order`, `fund`, `open_delivery`, `buyer_cancel`, `confirm_handover`, `refund_after_deadline`. (`release_after_deadline` was removed and `confirm_handover` gained the seller's signature: [decision 0007](decisions/0007-release-takes-both-signatures.md). The deployed program still has the old shape until someone runs `anchor build` and the upgrade.)
+`init_config`, `create_order`, `fund`, `open_delivery`, `buyer_cancel`, `confirm_handover`, `refund_after_deadline`. (`release_after_deadline` was removed and `confirm_handover` gained the seller's signature: [decision 0007](decisions/0007-release-takes-both-signatures.md). Built and all 49 tests pass; **the deployed program still has the old shape until someone with the upgrade authority pushes the upgrade**.)
 
 Physical-only instructions (`fund_and_schedule`, `accept_meeting`, `decline_meeting`, `reject_at_meeting`, `seller_cancel`, reschedule, `refund_unaccepted`) are out until the 13:00 sync decides otherwise. `create_order` still takes `kind` so they can be added later without breaking the web.
 
@@ -40,7 +40,7 @@ Anchor CLI **1.2.2**, Solana CLI **3.1.10** (chosen by `avm` for Anchor 1.2.2), 
 ```sh
 pnpm install                 # from the repo root, once
 pnpm --filter @closeby/solana build    # anchor build --arch v0
-pnpm --filter @closeby/solana test     # 48 tests (27 digital, 17 in-person, 4 client) on solana-test-validator
+pnpm --filter @closeby/solana test     # 49 tests (28 digital, 17 in-person, 4 client) on solana-test-validator
 ```
 
 Two things that bite:
@@ -48,6 +48,20 @@ Two things that bite:
 - **Upgrades that grow the program** need `solana program extend <PROGRAM_ID> 10240` first (10240 bytes is the minimum).
 - **Always build with `--arch v0`.** Anchor 1.2.2 defaults to SBPF v3, which the 3.1.10 validator rejects ("Program is not deployed"). v0 runs on every cluster.
 - **Tests use `--validator legacy`** (solana-test-validator). Surfpool, Anchor's new default, failed with "Blockhash not found" against web3.js v1.
+- **Rust from the distribution instead of rustup** (Arch's `rust` package, for instance): `cargo-build-sbf` shells out to `rustup` and dies without it. Two steps instead of one, no rustup needed:
+
+  ```sh
+  export PATH="$HOME/.cache/solana/v1.57/platform-tools/rust/bin:$PATH"   # the Solana rustc
+  anchor build --arch v0 --no-idl -- --no-rustup-override                 # the program
+  anchor idl build -o target/idl/closeby_escrow.json -t target/types/closeby_escrow.ts
+  ```
+
+  The IDL step uses the host toolchain, so it must not get `--no-rustup-override`: Anchor
+  passes those arguments straight to the `cargo test` it builds the IDL with, and it fails.
+- **`target/deploy/` empty?** `anchor build` mints a fresh program keypair and then refuses
+  to build, because it no longer matches `declare_id!`. **Never run `anchor keys sync`**: it
+  rewrites the program ID in the source and orphans the deployed program. Either put the real
+  keypair in place, or pass `--ignore-keys` when you only want to compile.
 
 The program keypair (`solana/target/deploy/closeby_escrow-keypair.json`, gitignored) fixes the program ID `4vaVcMbVh5czXPMw3w6FCp8AFjNNuVtaquppq6ZEzugT`. Whoever redeploys needs that file and the upgrade authority keypair: share them privately, never in the repo.
 
