@@ -7,7 +7,7 @@
 
 The seller shares the same `/deals/[dealId]` link. The buyer picks a time and a meeting place and pays; the money waits in the order's vault. The seller accepts the meeting. At the meeting the buyer checks the item and presses one button to pay the seller, or rejects it and gets the money back. If anything does not happen in time, a rule returns the money. **Money is never stuck.**
 
-What the program can and cannot guarantee: it cannot see the physical world. The buyer's confirmation button is the proof that the exchange happened. The program guarantees that the money is reserved before the meeting, that only the buyer can release it, and that deadlines return it if the meeting does not happen. Disputes (a buyer who lies) stay out of scope, as for digital goods.
+What the program can and cannot guarantee: it cannot see the physical world. The buyer's confirmation button is the proof that the exchange happened. Since [decision 0004](decisions/0004-two-sided-confirmation.md) that button is held by both people at once for three seconds, but the signature is still the buyer's alone: the seller's hold is checked by our server, not by the program. The program guarantees that the money is reserved before the meeting, that only the buyer can release it, and that deadlines return it if the meeting does not happen. Disputes (a buyer who lies) stay out of scope, as for digital goods.
 
 ## Why it fits without migrating anything
 

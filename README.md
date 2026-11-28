@@ -161,7 +161,7 @@ cp apps/web/.env.example apps/web/.env.local   # then fill it in, see below
 pnpm --filter @closeby/web dev                  # http://localhost:3000
 ```
 
-**Supabase** (once): enable the Data API with `public` exposed, then run these in the SQL Editor, in order: [`0001_deals.sql`](supabase/migrations/0001_deals.sql), [`0002_server_only_access.sql`](supabase/migrations/0002_server_only_access.sql) and [`0003_digital_goods.sql`](supabase/migrations/0003_digital_goods.sql).
+**Supabase** (once): enable the Data API with `public` exposed, then run these in the SQL Editor, in order: [`0001_deals.sql`](supabase/migrations/0001_deals.sql), [`0002_server_only_access.sql`](supabase/migrations/0002_server_only_access.sql), [`0003_digital_goods.sql`](supabase/migrations/0003_digital_goods.sql), [`0004_in_person.sql`](supabase/migrations/0004_in_person.sql) and [`0005_confirm_sessions.sql`](supabase/migrations/0005_confirm_sessions.sql).
 
 **Environment** (`apps/web/.env.local`, and the same in Vercel for Production and Preview; all server-only except `NEXT_PUBLIC_ESCROW_MODE`):
 
@@ -175,6 +175,7 @@ pnpm --filter @closeby/web dev                  # http://localhost:3000
 | `FEE_PAYER_SECRET_KEY` | Base58 secret key of the fee payer. Must be that mint's authority |
 | `WALLET_MODE`, `NEXT_PUBLIC_WALLET_MODE` | `privy`: email or Google login with a Privy Solana embedded wallet. `mock` (default): test users with a Devnet keypair kept in the browser. Same value in both |
 | `NEXT_PUBLIC_PRIVY_APP_ID`, `PRIVY_APP_SECRET` | Privy app ID (public) and secret (server-only), for `privy` mode |
+| `NEXT_PUBLIC_DUAL_CONFIRM` | `1` turns on the two-handed confirmation at in-person meetings ([decision 0004](docs/decisions/0004-two-sided-confirmation.md)): buyer and seller hold their button and the deal closes only if they overlap for three seconds. Anything else keeps the single button. Needs migration `0005` |
 | `MOCK_AUTH_SECRET`, `RELAY_TICKET_SECRET` | Optional; derived from the Supabase key and the fee payer by default |
 
 To create your own fee payer and test mint instead, run `pnpm --filter @closeby/web setup:devnet`. It writes them to `.env.local`; if the airdrop is refused, fund the printed address at https://faucet.solana.com. A new mint needs its own program deployment and `init_config`, because the config is locked to one mint.

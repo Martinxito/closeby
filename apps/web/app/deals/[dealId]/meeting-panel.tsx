@@ -10,6 +10,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import type { Role } from '@/lib/confirm/hold';
 import { sendEscrowAction } from '@/lib/escrow/client';
 import { availableActions } from '@/lib/escrow/rules';
 import { EscrowError, type EscrowErrorCode, type Order, type SimpleActionType } from '@/lib/escrow/types';
@@ -18,6 +19,7 @@ import { fetchMeetingPlace, forgetPendingPlace, placeHash, rememberPendingPlace,
 import { MEETING_POINTS, mapsUrl } from '@/lib/meeting-points';
 import { UserError, friendlyMessage } from '@/lib/user-error';
 import { useWallet } from '@/lib/wallet';
+import { HoldToConfirm } from './hold-to-confirm';
 
 type Props = { dealId: string; priceClp: number; order: Order | null; communes: string[]; availability: string | null };
 
@@ -138,6 +140,12 @@ export function MeetingPanel({ dealId, priceClp, order, communes, availability }
   const when = order.meetingTime ? formatWhen(order.meetingTime) : null;
   const meetingOpen = order.status === 'Funded' || order.status === 'Scheduled';
 
+  // Two-handed confirmation (docs/decisions/0004): at the meeting both hold their button and
+  // the deal closes only if they overlap for three seconds. The buyer still signs the release
+  // — the program accepts no other signature — but the gesture takes both.
+  const holdRole: Role | null =
+    process.env.NEXT_PUBLIC_DUAL_CONFIRM === '1' && order.status === 'Scheduled' && isParty ? (isBuyer ? 'buyer' : 'seller') : null;
+
   return (
     <section className="card stack" aria-live="polite">
       <Timeline status={order.status} />
@@ -198,7 +206,9 @@ export function MeetingPanel({ dealId, priceClp, order, communes, availability }
         </button>
       )}
 
-      {actions.has('confirm_handover') && (
+      {holdRole && <HoldToConfirm dealId={dealId} role={holdRole} />}
+
+      {actions.has('confirm_handover') && !holdRole && (
         <button type="button" className="button button-primary" disabled={busy !== null} onClick={() => run('confirm_handover')}>
           {busy === 'confirm_handover' ? 'Pagando al vendedor…' : 'Recibí el producto: cerrar trato'}
         </button>

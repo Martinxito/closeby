@@ -23,7 +23,7 @@ Out of scope: shipping, disputes with a mediator, NFC.
 1. **The user never notices the blockchain.** No wallet install, no seed phrase, no SOL, no signing pop-ups. Login with Google or email. Fees are paid by us. See [decisions/0003-invisible-wallet.md](decisions/0003-invisible-wallet.md).
 2. **No crypto words on screen.** Say "plata reservada", "pago protegido", "trato cerrado". Never "wallet", "SOL", "USDC", "transacción", "token", "firma". The only exception is a small "Ver comprobante" link to Solana Explorer on the closed deal.
 3. **Prices in CLP.** Fixed demo rate: 1 USDC = 950 CLP. On-chain amounts are USDC with 6 decimals.
-4. **Confirmation is one button.** "Recibí el archivo: pagar al vendedor". No QR or NFC confirmation. (QR is only a way to share the deal link.)
+4. **Confirmation is one button.** "Recibí el archivo: pagar al vendedor". No QR or NFC confirmation. (QR is only a way to share the deal link.) *In-person deals are the exception since [decisions/0004-two-sided-confirmation.md](decisions/0004-two-sided-confirmation.md): buyer and seller hold a button and the deal closes only if they overlap for three seconds. Still no QR, no NFC, and the buyer is still the one who signs.*
 5. **Mobile first, Chilean Spanish**, large buttons, one main action per screen.
 6. **Personal data never goes on-chain.** On-chain we store only hashes (file content, meeting place) and amounts.
 

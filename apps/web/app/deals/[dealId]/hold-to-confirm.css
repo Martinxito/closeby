@@ -1,0 +1,184 @@
+/* The two-handed confirmation button. Same tokens as globals.css (--ink, --accent, --line,
+   --rim); kept in its own file because it is one self-contained piece of the deal screen. */
+
+.hold {
+  display: grid;
+  justify-items: center;
+  gap: 0.85rem;
+}
+
+.hold-button {
+  position: relative;
+  width: 11rem;
+  height: 11rem;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--rim);
+  border-radius: 50%;
+  background: linear-gradient(150deg, #fff, #e8eaff);
+  color: var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+  /* A long press must not scroll the page, select the label or open the system menu. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 14px 30px #47479d33, inset 0 1px 0 #ffffff80;
+  transition: transform 140ms, background 220ms, color 220ms, box-shadow 140ms;
+}
+.hold-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.hold-button[aria-pressed='true'] {
+  transform: scale(0.97);
+  box-shadow: 0 6px 16px #47479d3d, inset 0 1px 0 #ffffff80;
+}
+
+.hold-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* Start filling at twelve o'clock. */
+  transform: rotate(-90deg);
+}
+.hold-ring-track,
+.hold-ring-fill {
+  fill: none;
+  stroke-width: 7;
+}
+.hold-ring-track {
+  stroke: var(--line);
+}
+.hold-ring-fill {
+  stroke: var(--accent);
+  stroke-linecap: round;
+}
+
+.hold-face {
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  padding-inline: 1.5rem;
+  text-align: center;
+}
+.hold-count {
+  font-size: 2.5rem;
+  line-height: 1.1;
+  letter-spacing: -0.05em;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.hold-count:empty {
+  display: none;
+}
+.hold-label {
+  font-size: 0.86rem;
+}
+
+/* Both are pressing: the button takes over the primary colour and counts down. */
+.hold[data-state='together'] .hold-button {
+  background: linear-gradient(153deg, #7167cf, #4543a3 64%, #343783);
+  border-color: #a5a4eb;
+  color: #fff;
+}
+.hold[data-state='together'] .hold-count {
+  color: #fff;
+}
+.hold[data-state='together'] .hold-ring-track {
+  stroke: #ffffff3d;
+}
+.hold[data-state='together'] .hold-ring-fill {
+  stroke: #fff;
+}
+
+/* One of the two is waiting for the other. */
+.hold[data-state='waiting'] .hold-button {
+  border-color: #a5a4eb;
+  animation: hold-pulse 1.6s ease-in-out infinite;
+}
+
+.hold[data-state='done'] .hold-button {
+  background: linear-gradient(153deg, #7167cf, #4543a3 64%, #343783);
+  border-color: #a5a4eb;
+  color: #fff;
+  opacity: 1;
+}
+.hold[data-state='done'] .hold-ring-track {
+  stroke: #ffffff3d;
+}
+.hold[data-state='done'] .hold-ring-fill {
+  stroke: #fff;
+}
+.hold[data-state='done'] .hold-label {
+  font-size: 2.6rem;
+  line-height: 1;
+}
+
+.hold-message {
+  min-height: 2.6em;
+  max-width: 19rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.hold-sides {
+  display: flex;
+  gap: 0.4rem;
+}
+.hold-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.22rem 0.72rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--muted);
+  transition: color 160ms, border-color 160ms;
+}
+.hold-side::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--line);
+  transition: background 160ms;
+}
+.hold-side[data-holding='true'] {
+  color: var(--ink);
+  border-color: #a5a4eb;
+}
+.hold-side[data-holding='true']::before {
+  background: var(--accent);
+}
+
+.hold .error {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+}
+
+@keyframes hold-pulse {
+  50% {
+    box-shadow: 0 14px 30px #47479d55, 0 0 0 0.55rem #4d47a714, inset 0 1px 0 #ffffff80;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hold-button,
+  .hold-side,
+  .hold-side::before {
+    transition: none;
+  }
+  .hold[data-state='waiting'] .hold-button {
+    animation: none;
+  }
+}
