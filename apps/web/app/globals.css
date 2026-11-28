@@ -504,6 +504,19 @@ button:enabled, summary { cursor: pointer; }
   text-decoration: underline;
 }
 
+/* Informational panel. Not an error, so it keeps the page's own palette. */
+.notice {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.6);
+  color: var(--muted);
+  font-size: 0.87rem;
+  line-height: 1.45;
+}
+.notice strong { color: var(--ink); }
+
 .error {
   margin: 0;
   padding: 0.8rem 0.95rem;
@@ -568,6 +581,54 @@ button:enabled, summary { cursor: pointer; }
   color: var(--ink);
   box-shadow: 0 2px 8px rgba(39, 45, 105, 0.15);
 }
+
+/* Readiness switch: one rectangle, a panel that slides to the chosen side. Only
+   `transform` animates, so it stays cheap on a phone. The global reduced-motion rule
+   drops the transition to zero. */
+.readiness {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: 1.3rem;
+  background: rgba(255, 255, 255, 0.7);
+}
+.readiness::before {
+  content: '';
+  position: absolute;
+  top: 0.35rem;
+  bottom: 0.35rem;
+  left: 0.35rem;
+  width: calc(50% - 0.35rem);
+  border: 1px solid #a5a4eb;
+  border-radius: 1rem;
+  background: linear-gradient(153deg, #7167cf, #4543a3 64%, #343783);
+  box-shadow: 0 9px 22px #47479d47, inset 0 1px 0 #ffffff54;
+  transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.readiness[data-state='ready']::before { transform: translateX(100%); }
+
+.readiness button {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-height: 3.9rem;
+  padding: 0.6rem 0.75rem;
+  border: none;
+  border-radius: 1rem;
+  background: none;
+  text-align: left;
+  transition: color 240ms;
+}
+.readiness strong { font-size: clamp(0.9rem, 3vw, 1rem); letter-spacing: -0.02em; }
+.readiness span { font-size: clamp(0.72rem, 2.5vw, 0.8rem); font-weight: 400; line-height: 1.35; }
+.readiness button[aria-checked='false'] { color: var(--muted); }
+.readiness button[aria-checked='true'] { color: #fff; }
+.readiness button[aria-checked='true'] span { color: rgba(255, 255, 255, 0.82); }
 
 /* Selectable chips (e.g. communes). */
 fieldset.field { margin: 0; padding: 0; border: none; }
