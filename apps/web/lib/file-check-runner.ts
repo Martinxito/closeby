@@ -5,6 +5,8 @@ import 'server-only';
 
 import { saveFileCheck } from './deals';
 import { checkFile, isCheckable, sha256Hex } from './file-check';
+import { reviewerMemo } from './reviewer-record';
+import { publishReviewerRecord } from './solana/reviewer';
 import { FILES_BUCKET, downloadStoredFile } from './storage';
 
 export type FileCheckJob = {
@@ -32,7 +34,15 @@ export async function runFileCheck(job: FileCheckJob): Promise<void> {
       { title: job.title, description: job.description, fileName: job.fileName, fileType: job.fileType, bytes },
       { apiKey, model: process.env.GEMINI_MODEL },
     );
-    if (check) await saveFileCheck(job.dealId, check);
+    if (!check) return;
+    // Show the note right away; the on-chain record follows a second or two later.
+    await saveFileCheck(job.dealId, check);
+    try {
+      const record = await publishReviewerRecord(reviewerMemo(job.dealId, check));
+      if (record) await saveFileCheck(job.dealId, { ...check, record });
+    } catch (err) {
+      console.error(`Reviewer record failed for deal ${job.dealId}:`, err);
+    }
   } catch (err) {
     console.error(`File check failed for deal ${job.dealId}:`, err);
   }

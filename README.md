@@ -120,8 +120,9 @@ The buyer pays before seeing the file. Our server can see it, so right after pub
 
 - **AI does real work**: it looks at what the buyer cannot (PDFs, images, text, audio and video up to 14 MB) and makes the payment safer. It describes the file without giving it away, and treats the listing and the file as data, not instructions.
 - **Solana does real work**: the note is stored with the SHA-256 of the file it reviewed, and the deal page only shows it when that hash equals the `content_hash` the escrow order holds. The file the AI saw is, provably, the file `open_delivery` hands over.
+- **The agent signs on-chain**: the reviewer has its own Solana identity and signs a public record of every verdict (deal, file hash, verdict, hash of the note). Anyone can check that the note on the page is the one it signed and that nobody, us included, changed it later ([decision 0005](docs/decisions/0005-reviewer-signs-on-chain.md)). It signs only these records and holds no funds.
 - **Advice, not control**: the AI never moves money or blocks a sale; the buyer still decides with one button, and the page says an AI wrote the note.
-- Code: [`apps/web/lib/file-check.ts`](apps/web/lib/file-check.ts) (+ tests), [`lib/file-check-runner.ts`](apps/web/lib/file-check-runner.ts), [`app/vender/actions.ts`](apps/web/app/vender/actions.ts) (runs after publishing), [`app/deals/[dealId]/page.tsx`](apps/web/app/deals/%5BdealId%5D/page.tsx).
+- Code: [`apps/web/lib/file-check.ts`](apps/web/lib/file-check.ts) (+ tests), [`lib/file-check-runner.ts`](apps/web/lib/file-check-runner.ts), [`lib/reviewer-record.ts`](apps/web/lib/reviewer-record.ts) (+ tests), [`lib/solana/reviewer.ts`](apps/web/lib/solana/reviewer.ts), [`app/vender/actions.ts`](apps/web/app/vender/actions.ts) (runs after publishing), [`app/deals/[dealId]/page.tsx`](apps/web/app/deals/%5BdealId%5D/page.tsx).
 
 ### Supabase
 
@@ -142,6 +143,7 @@ Supabase holds everything that must not go on-chain: listings, the files being s
 | Program ID | [`4vaVcMbVh5czXPMw3w6FCp8AFjNNuVtaquppq6ZEzugT`](https://explorer.solana.com/address/4vaVcMbVh5czXPMw3w6FCp8AFjNNuVtaquppq6ZEzugT?cluster=devnet) |
 | Config PDA | [`GgvJPDvGh58K2x4b3afCnsqP9Y556MkKVHWaEfh9Tyem`](https://explorer.solana.com/address/GgvJPDvGh58K2x4b3afCnsqP9Y556MkKVHWaEfh9Tyem?cluster=devnet) |
 | Test USDC mint (6 decimals) | [`9REWY6ZAJbt6UaH1nLetb6i7tApvLWzr9m3TSo5ZCnkz`](https://explorer.solana.com/address/9REWY6ZAJbt6UaH1nLetb6i7tApvLWzr9m3TSo5ZCnkz?cluster=devnet) |
+| AI reviewer (signs a public record of each file check; holds no funds) | [`BxDoodtfMvDAt2cUzp3UPn4dASSmhVK6FFH9Y9yGJbe2`](https://explorer.solana.com/address/BxDoodtfMvDAt2cUzp3UPn4dASSmhVK6FFH9Y9yGJbe2?cluster=devnet) |
 | Fee payer (pays users' fees and rent; mint authority of the test token) | [`DhuJTzRRuLLHdHt5BsreqvZR9i8qiskVktprDsUF64BA`](https://explorer.solana.com/address/DhuJTzRRuLLHdHt5BsreqvZR9i8qiskVktprDsUF64BA?cluster=devnet) |
 | Upgrade authority | `J2m4KAUHetgikUpGYgGVtDw7tuhKVXzgcouTycjJavix` |
 | Demo windows | Claim 600 s, review 300 s |
@@ -186,6 +188,7 @@ pnpm --filter @closeby/web dev                  # http://localhost:3000
 | `WALLET_MODE`, `NEXT_PUBLIC_WALLET_MODE` | `privy`: email or Google login with a Privy Solana embedded wallet. `mock` (default): test users with a Devnet keypair kept in the browser. Same value in both |
 | `NEXT_PUBLIC_PRIVY_APP_ID`, `PRIVY_APP_SECRET` | Privy app ID (public) and secret (server-only), for `privy` mode |
 | `GEMINI_API_KEY` | Optional. Google AI Studio key for the AI file check; without it there is no note. `GEMINI_MODEL` overrides the models, comma-separated and tried in order (default `gemini-flash-lite-latest,gemini-flash-latest`) |
+| `REVIEWER_SECRET_KEY` | Optional. Base58 key of the AI reviewer that signs check records; derived from the fee payer by default |
 | `MOCK_AUTH_SECRET`, `RELAY_TICKET_SECRET` | Optional; derived from the Supabase key and the fee payer by default |
 
 To create your own fee payer and test mint instead, run `pnpm --filter @closeby/web setup:devnet`. It writes them to `.env.local`; if the airdrop is refused, fund the printed address at https://faucet.solana.com. A new mint needs its own program deployment and `init_config`, because the config is locked to one mint.
