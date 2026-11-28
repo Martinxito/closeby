@@ -24,9 +24,15 @@ export async function createSignedUpload(bucket: string, path: string): Promise<
 
 /** SHA-256 (hex) of a stored file, or null if it does not exist. Never trust the browser's hash. */
 export async function hashStoredFile(bucket: string, path: string): Promise<string | null> {
+  const bytes = await downloadStoredFile(bucket, path);
+  return bytes ? createHash('sha256').update(bytes).digest('hex') : null;
+}
+
+/** The bytes of a stored file, or null if it does not exist. */
+export async function downloadStoredFile(bucket: string, path: string): Promise<Buffer | null> {
   const { data, error } = await getSupabase().storage.from(bucket).download(path);
   if (error || !data) return null;
-  return createHash('sha256').update(Buffer.from(await data.arrayBuffer())).digest('hex');
+  return Buffer.from(await data.arrayBuffer());
 }
 
 export async function storedFileExists(bucket: string, path: string): Promise<boolean> {

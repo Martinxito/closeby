@@ -1,3 +1,4 @@
+import type { FileCheck } from './file-check';
 import { getSupabase } from './supabase';
 
 /** A row of public.deals (off-chain metadata). Escrow state lives on Solana. Server-only. */
@@ -15,6 +16,8 @@ export type Deal = {
   file_size: number | null;
   file_type: string | null;
   preview_url: string | null;
+  /** AI note about the file for the buyer (lib/file-check.ts). Null until checked, or if it could not be. */
+  file_check: FileCheck | null;
   // In-person deals
   photos: string[];
   communes: string[];
@@ -89,6 +92,12 @@ export async function insertPhysicalDeal(deal: NewPhysicalDeal): Promise<void> {
 export async function saveVenue(dealId: string, venue: string): Promise<void> {
   const { error } = await getSupabase().from('deals').update({ venue }).eq('deal_id', dealId).eq('kind', 'physical');
   if (error) throw new Error(`Could not save the venue of ${dealId}: ${error.message}`);
+}
+
+/** Saves the AI note about a digital deal's file (needs migration 0005). */
+export async function saveFileCheck(dealId: string, check: FileCheck): Promise<void> {
+  const { error } = await getSupabase().from('deals').update({ file_check: check }).eq('deal_id', dealId).eq('kind', 'digital');
+  if (error) throw new Error(`Could not save the file check of ${dealId}: ${error.message}`);
 }
 
 export async function insertDigitalDeal(deal: NewDigitalDeal): Promise<void> {
