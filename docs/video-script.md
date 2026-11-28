@@ -1,6 +1,6 @@
 # Video script (under 3 minutes)
 
-One narrator, voice over a screen recording. About 380 words of narration: read at a calm pace it lasts about 2:40, leaving margin under 3:00. The narration is in Chilean Spanish, like the app. Screen directions are in English.
+One narrator, voice over a screen recording. About 300 words of narration: read at a calm pace with pauses for the screen it lasts about 2:30–2:50, under 3:00. The narration is in Chilean Spanish, like the app. Screen directions are in English.
 
 ## Before recording
 
