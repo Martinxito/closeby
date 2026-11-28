@@ -3,6 +3,7 @@
 // (lib/solana/relay.ts). The browser signs it and posts it to /api/escrow/submit.
 import { NextResponse } from 'next/server';
 import { authenticate } from '@/lib/auth/server';
+import { requireHandshake } from '@/lib/confirm/session';
 import { instructionsFor } from '@/lib/escrow/chain-actions';
 import { parseAction } from '@/lib/escrow/parse';
 import { escrowMode } from '@/lib/escrow/server';
@@ -20,6 +21,9 @@ export async function POST(request: Request) {
   if (!action) return error(400, 'BadRequest', 'Invalid action.');
 
   try {
+    // We are the fee payer, so refusing to build the transaction is a real door: the user's
+    // embedded wallet holds no SOL and cannot send it without us (decision 0006).
+    if (action.type === 'confirm_handover') await requireHandshake(action.dealId);
     const instructions = await instructionsFor(action);
     const prepared = await prepareSponsored(instructions, new PublicKey(signer));
     return NextResponse.json(prepared, { headers: { 'Cache-Control': 'no-store' } });

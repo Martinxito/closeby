@@ -32,8 +32,10 @@ import {
   type SignedUpload,
 } from '@/lib/storage';
 
-const SAME_PREVIEW_ERROR =
-  'La vista previa no puede ser el activo digital completo: cualquiera podría descargarlo sin pagar. Sube solo una muestra.';
+// The browser builds the preview from the asset (decision 0005), so this should never fire.
+// It stays because it is the check that cannot be skipped from the browser: if what arrives
+// is byte for byte the file being sold, publishing it would give the asset away for free.
+const SAME_PREVIEW_ERROR = 'No pudimos preparar una vista previa segura de tu activo. Intenta de nuevo.';
 
 type Result<T> = ({ ok: true } & T) | { ok: false; error: string };
 
@@ -48,7 +50,7 @@ export async function prepareSale(input: PrepareSaleInput): Promise<Result<{ dea
   if (input.preview) {
     if (input.preview.size > MAX_PREVIEW_BYTES) return { ok: false, error: 'La vista previa puede pesar hasta 10 MB.' };
     if (!PREVIEW_TYPES.includes(input.preview.type)) {
-      return { ok: false, error: 'La vista previa debe ser una imagen, un audio, un video MP4 o un PDF.' };
+      return { ok: false, error: 'No pudimos preparar la vista previa de tu activo. Intenta de nuevo.' };
     }
   }
 

@@ -12,7 +12,10 @@ export const PREVIEWS_BUCKET = 'previews'; // public read: what the buyer sees b
 
 export const MAX_FILE_BYTES = 50 * 1024 * 1024; // matches the bucket limit in migration 0003
 export const MAX_PREVIEW_BYTES = 10 * 1024 * 1024;
-export const PREVIEW_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'audio/mpeg', 'audio/mp4', 'video/mp4', 'application/pdf'];
+// What the browser produces when it builds a preview from the asset (lib/preview.ts). Not a
+// list of what a seller may upload: they no longer upload one. Must match the bucket's own
+// list in migration 0006, which is what actually rejects anything else.
+export const PREVIEW_TYPES = ['image/jpeg', 'image/png', 'audio/wav', 'video/mp4', 'video/webm'];
 
 export type SignedUpload = { path: string; uploadUrl: string };
 

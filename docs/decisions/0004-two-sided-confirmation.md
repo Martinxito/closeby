@@ -1,6 +1,6 @@
 # 0004: In-person deals close with a two-handed hold
 
-- **Status:** Accepted, 28 Nov 2026. Behind `NEXT_PUBLIC_DUAL_CONFIRM=1` until the surrounding flow settles.
+- **Status:** Superseded by [0006](0006-every-deal-closes-together.md), 28 Nov 2026. The gesture and its rules below still stand; what changed is that the flag is gone, digital sales use it too, and the server enforces it.
 - **Decided by:** Alex.
 - **Supersedes, for in-person deals only:** [product.md](../product.md) rule 4 and [0003](0003-invisible-wallet.md) point 3, both of which say confirmation is a single tap by the buyer. Digital sales keep the single button.
 

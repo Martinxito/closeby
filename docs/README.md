@@ -18,7 +18,9 @@ Start here. This folder is the shared memory of the project: product rules, deci
 | [0001](decisions/0001-supabase-server-only.md) | Supabase is accessed only from the Next.js server | Accepted |
 | [0002](decisions/0002-digital-goods-primary.md) | Digital goods are the primary flow; in-person sales are secondary | Accepted |
 | [0003](decisions/0003-invisible-wallet.md) | Users never see a wallet: Privy embedded wallet, sponsored fees, one-button confirmation | Accepted |
-| [0004](decisions/0004-two-sided-confirmation.md) | In-person deals close with a two-handed hold: both sides press for three overlapping seconds | Accepted, behind a flag |
+| [0004](decisions/0004-two-sided-confirmation.md) | In-person deals close with a two-handed hold: both sides press for three overlapping seconds | Superseded by 0006 |
+| [0005](decisions/0005-generated-previews.md) | The preview is built from the asset (two thirds, nearest neighbour, mark burned in), not uploaded | Accepted |
+| [0006](decisions/0006-every-deal-closes-together.md) | Every deal closes with the two-handed hold, digital included, and the server refuses to release without it | Accepted |
 
 ## How to keep this folder useful
 

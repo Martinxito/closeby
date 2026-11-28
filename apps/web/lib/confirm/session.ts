@@ -4,25 +4,24 @@ import 'server-only';
 
 import { getDeal } from '../deals';
 import { escrowMode, getOrder } from '../escrow/server';
-import type { Order } from '../escrow/types';
+import { EscrowError } from '../escrow/types';
 import { getSupabase } from '../supabase';
+import { isConfirmable, roleFor } from './deal';
 import { emptyState, tick, viewFor, type HoldEvent, type HoldState, type HoldStatus, type HoldView, type Role } from './hold';
 
 export type PartyResult = { ok: true; role: Role } | { ok: false; status: number; code: string; message: string };
 
 /**
- * Whether the two-handed hold applies: an in-person deal whose meeting is agreed. That is
- * the only moment where both people are standing in front of each other, which is the whole
- * premise of the gesture.
+ * No deal closes without both people (decision 0006). This is where that is enforced: the
+ * program cannot see the other side's hold, so our routes refuse to build or run the release
+ * until the handshake happened. In chain mode that bites, because we are the fee payer and
+ * the buyer's embedded wallet has no SOL of its own to send a transaction without us.
  */
-export function isConfirmable(order: Order | null): order is Order {
-  return order !== null && order.kind === 'physical' && order.status === 'Scheduled';
-}
-
-export function roleFor(order: Order, viewer: string): Role | null {
-  if (order.buyer && viewer === order.buyer) return 'buyer';
-  if (viewer === order.seller) return 'seller';
-  return null;
+export async function requireHandshake(dealId: string): Promise<void> {
+  const session = await readSession(dealId);
+  if (session?.state.status !== 'confirmed') {
+    throw new EscrowError('HandshakeMissing', 'El trato se cierra cuando los dos mantienen presionado el botón a la vez.');
+  }
 }
 
 /**

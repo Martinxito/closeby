@@ -35,7 +35,7 @@ Today they solve it with trust, screenshots of transfers, or by not selling at a
 2. **The seller shares a link** (or QR) to `/deals/[dealId]`.
 3. **The buyer pays** (`fund`): the exact price moves into a vault owned by the order's PDA. Until they unlock the file, they can cancel and get everything back.
 4. **The buyer unlocks the file** (`open_delivery`): the point of no return, confirmed on screen first. Only now does our server hand them a 5-minute download link.
-5. **The buyer presses "Recibí el archivo"** (`confirm_handover`): the vault pays the seller. Done.
+5. **Both close it together**: buyer and seller each hold their own button, and the deal closes only if the two presses overlap for three seconds ([decision 0006](docs/decisions/0006-every-deal-closes-together.md)). Our server times the overlap and refuses to release without it; then the buyer signs `confirm_handover` and the vault pays the seller. Done.
 
 The rules that keep money from getting stuck:
 
@@ -94,7 +94,7 @@ Sub-cent fees make a $5.000 CLP sale viable, finality in about a second makes "p
 - **Web**: Next.js 16 (App Router) in [`apps/web`](apps/web), mobile first, Chilean Spanish, no crypto words on screen.
 - **Off-chain data**: Supabase for titles, prices, previews and the files themselves. The browser never talks to the database: only server code, with the secret key ([decision 0001](docs/decisions/0001-supabase-server-only.md)). Files are uploaded straight to private storage with one-time signed URLs, and the server re-hashes them and compares with the order's on-chain hash before publishing.
 - **On-chain**: the escrow program on Devnet, with our own 6-decimal SPL token as test USDC.
-- **Server checks**: who is calling comes from a verified session token, never from an address in the request; downloads go only to the order's on-chain buyer after `open_delivery`; a preview identical to the file is rejected.
+- **Server checks**: who is calling comes from a verified session token, never from an address in the request; downloads go only to the order's on-chain buyer after `open_delivery`; a preview identical to the file is rejected; and the release is refused until both sides have held their button together, which the program cannot see on its own.
 
 ## Tracks and partner integrations
 
@@ -161,7 +161,7 @@ cp apps/web/.env.example apps/web/.env.local   # then fill it in, see below
 pnpm --filter @closeby/web dev                  # http://localhost:3000
 ```
 
-**Supabase** (once): enable the Data API with `public` exposed, then run these in the SQL Editor, in order: [`0001_deals.sql`](supabase/migrations/0001_deals.sql), [`0002_server_only_access.sql`](supabase/migrations/0002_server_only_access.sql), [`0003_digital_goods.sql`](supabase/migrations/0003_digital_goods.sql), [`0004_in_person.sql`](supabase/migrations/0004_in_person.sql) and [`0005_confirm_sessions.sql`](supabase/migrations/0005_confirm_sessions.sql).
+**Supabase** (once): enable the Data API with `public` exposed, then run these in the SQL Editor, in order: [`0001_deals.sql`](supabase/migrations/0001_deals.sql), [`0002_server_only_access.sql`](supabase/migrations/0002_server_only_access.sql), [`0003_digital_goods.sql`](supabase/migrations/0003_digital_goods.sql), [`0004_in_person.sql`](supabase/migrations/0004_in_person.sql), [`0005_confirm_sessions.sql`](supabase/migrations/0005_confirm_sessions.sql), [`0006_generated_previews.sql`](supabase/migrations/0006_generated_previews.sql) and [`0007_on_demand_assets.sql`](supabase/migrations/0007_on_demand_assets.sql).
 
 **Environment** (`apps/web/.env.local`, and the same in Vercel for Production and Preview; all server-only except `NEXT_PUBLIC_ESCROW_MODE`):
 
@@ -175,7 +175,6 @@ pnpm --filter @closeby/web dev                  # http://localhost:3000
 | `FEE_PAYER_SECRET_KEY` | Base58 secret key of the fee payer. Must be that mint's authority |
 | `WALLET_MODE`, `NEXT_PUBLIC_WALLET_MODE` | `privy`: email or Google login with a Privy Solana embedded wallet. `mock` (default): test users with a Devnet keypair kept in the browser. Same value in both |
 | `NEXT_PUBLIC_PRIVY_APP_ID`, `PRIVY_APP_SECRET` | Privy app ID (public) and secret (server-only), for `privy` mode |
-| `NEXT_PUBLIC_DUAL_CONFIRM` | `1` turns on the two-handed confirmation at in-person meetings ([decision 0004](docs/decisions/0004-two-sided-confirmation.md)): buyer and seller hold their button and the deal closes only if they overlap for three seconds. Anything else keeps the single button. Needs migration `0005` |
 | `MOCK_AUTH_SECRET`, `RELAY_TICKET_SECRET` | Optional; derived from the Supabase key and the fee payer by default |
 
 To create your own fee payer and test mint instead, run `pnpm --filter @closeby/web setup:devnet`. It writes them to `.env.local`; if the airdrop is refused, fund the printed address at https://faucet.solana.com. A new mint needs its own program deployment and `init_config`, because the config is locked to one mint.

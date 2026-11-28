@@ -88,6 +88,9 @@ export type EscrowErrorCode =
   | 'InsufficientFunds'
   // Missing or expired session (our routes), or not the upgrade authority (program).
   | 'Unauthorized'
+  // Not a program error: both sides have not held the button together yet (decision 0006).
+  // The program cannot see this, so our routes are the ones that refuse (lib/confirm/session.ts).
+  | 'HandshakeMissing'
   // In-person (program error names)
   | 'WrongOrderKind'
   | 'NotSeller'

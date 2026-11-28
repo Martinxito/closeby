@@ -2,6 +2,7 @@
 // Only active when ESCROW_MODE is "mock" (the default until the program is on Devnet).
 import { NextResponse } from 'next/server';
 import { authenticate } from '@/lib/auth/server';
+import { requireHandshake } from '@/lib/confirm/session';
 import { escrowMode, runMockAction } from '@/lib/escrow/server';
 import { parseAction } from '@/lib/escrow/parse';
 import { EscrowError } from '@/lib/escrow/types';
@@ -25,6 +26,9 @@ export async function POST(request: Request) {
   }
 
   try {
+    // A deal closes when both held the button together (decision 0006). The buyer's
+    // signature alone is not enough any more, here or in chain mode.
+    if (action.type === 'confirm_handover') await requireHandshake(action.dealId);
     return NextResponse.json(await runMockAction(action));
   } catch (err) {
     if (err instanceof EscrowError) {

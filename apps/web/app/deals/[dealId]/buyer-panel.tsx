@@ -9,6 +9,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { holdRoleFor } from '@/lib/confirm/deal';
 import { downloadPurchasedFile } from '@/lib/downloads';
 import { sendEscrowAction } from '@/lib/escrow/client';
 import { availableActions, canDownload } from '@/lib/escrow/rules';
@@ -16,6 +17,7 @@ import { EscrowError, type EscrowActionType, type EscrowErrorCode, type Order, t
 import { formatClp } from '@/lib/format';
 import { useWallet } from '@/lib/wallet';
 import { friendlyMessage } from '@/lib/user-error';
+import { HoldToConfirm } from './hold-to-confirm';
 
 type Props = { dealId: string; priceClp: number; order: Order | null };
 
@@ -46,6 +48,9 @@ export function BuyerPanel({ dealId, priceClp, order }: Props) {
   const isBuyer = me !== null && me === order.buyer;
   const actions = new Set(availableActions(order, me, now));
   const price = formatClp(priceClp);
+  // Once the file is unlocked, closing the deal takes both people holding their button at the
+  // same time (decision 0006). Our server will not release the money without that.
+  const holdRole = holdRoleFor(order, me);
 
   async function run(type: SimpleActionType) {
     setBusy(type);
@@ -125,11 +130,7 @@ export function BuyerPanel({ dealId, priceClp, order }: Props) {
         </button>
       )}
 
-      {actions.has('confirm_handover') && (
-        <button type="button" className="button button-primary" disabled={busy !== null} onClick={() => run('confirm_handover')}>
-          {busy === 'confirm_handover' ? 'Pagando al vendedor…' : 'Recibí el activo digital: pagar al vendedor'}
-        </button>
-      )}
+      {holdRole && <HoldToConfirm dealId={dealId} role={holdRole} />}
 
       {actions.has('buyer_cancel') && !confirmingUnlock && (
         <button type="button" className="link-button" disabled={busy !== null} onClick={() => run('buyer_cancel')}>
@@ -176,9 +177,13 @@ function Status({ order, isBuyer, isSeller, price, now }: { order: Order; isBuye
     case 'Delivered': {
       const expired = now > (order.releaseDeadline ?? 0);
       if (isBuyer && !expired) {
-        return line('Activo digital desbloqueado', `Descárgalo y confirma. Si no confirmas en ${countdown(order.releaseDeadline, now)}, se le paga al vendedor automáticamente.`);
+        return line(
+          'Activo digital desbloqueado',
+          `Descárgalo y ciérrenlo juntos: los dos mantienen presionado el botón a la vez. Si no lo cierran en ${countdown(order.releaseDeadline, now)}, se le paga al vendedor automáticamente.`,
+        );
       }
       if (expired) return line('Plazo de revisión cumplido', 'El comprador ya tiene el activo digital: corresponde pagarle al vendedor.');
+      if (isSeller) return line('El comprador ya tiene el activo digital', 'Cierren el trato juntos: los dos mantienen presionado el botón a la vez y te pagamos al instante.');
       return line('El comprador ya tiene el activo digital');
     }
     case 'Released':

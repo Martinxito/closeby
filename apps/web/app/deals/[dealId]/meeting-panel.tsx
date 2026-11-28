@@ -10,7 +10,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import type { Role } from '@/lib/confirm/hold';
+import { holdRoleFor } from '@/lib/confirm/deal';
 import { sendEscrowAction } from '@/lib/escrow/client';
 import { availableActions } from '@/lib/escrow/rules';
 import { EscrowError, type EscrowErrorCode, type Order, type SimpleActionType } from '@/lib/escrow/types';
@@ -140,11 +140,10 @@ export function MeetingPanel({ dealId, priceClp, order, communes, availability }
   const when = order.meetingTime ? formatWhen(order.meetingTime) : null;
   const meetingOpen = order.status === 'Funded' || order.status === 'Scheduled';
 
-  // Two-handed confirmation (docs/decisions/0004): at the meeting both hold their button and
-  // the deal closes only if they overlap for three seconds. The buyer still signs the release
-  // — the program accepts no other signature — but the gesture takes both.
-  const holdRole: Role | null =
-    process.env.NEXT_PUBLIC_DUAL_CONFIRM === '1' && order.status === 'Scheduled' && isParty ? (isBuyer ? 'buyer' : 'seller') : null;
+  // At the meeting both hold their button and the deal closes only if they overlap for three
+  // seconds (decision 0006). The buyer still signs the release — the program accepts no other
+  // signature — but our server will not build it until both have held.
+  const holdRole = holdRoleFor(order, me);
 
   return (
     <section className="card stack" aria-live="polite">
@@ -207,12 +206,6 @@ export function MeetingPanel({ dealId, priceClp, order, communes, availability }
       )}
 
       {holdRole && <HoldToConfirm dealId={dealId} role={holdRole} />}
-
-      {actions.has('confirm_handover') && !holdRole && (
-        <button type="button" className="button button-primary" disabled={busy !== null} onClick={() => run('confirm_handover')}>
-          {busy === 'confirm_handover' ? 'Pagando al vendedor…' : 'Recibí el producto: cerrar trato'}
-        </button>
-      )}
       {actions.has('reject_at_meeting') && (
         <button type="button" className="button" disabled={busy !== null} onClick={() => run('reject_at_meeting')}>
           {busy === 'reject_at_meeting' ? 'Devolviendo…' : 'No es lo que me ofrecieron'}
@@ -380,9 +373,14 @@ function Status({
     case 'Scheduled': {
       if (now > (order.releaseDeadline ?? Infinity)) return line('Nadie confirmó el encuentro', 'La plata vuelve al comprador.');
       if (isBuyer) {
-        return line(`Encuentro agendado ${when ? `· ${when}` : ''}`, 'Revisa el producto en persona. Si está bien, confirma y el vendedor recibe el pago al instante.');
+        return line(
+          `Encuentro agendado ${when ? `· ${when}` : ''}`,
+          'Revisa el producto en persona. Si está bien, cierren el trato juntos: los dos mantienen presionado el botón a la vez y el vendedor recibe el pago al instante.',
+        );
       }
-      if (isSeller) return line(`Encuentro agendado ${when ? `· ${when}` : ''}`, `Lleva el producto. Te pagan ${price} cuando el comprador confirme.`);
+      if (isSeller) {
+        return line(`Encuentro agendado ${when ? `· ${when}` : ''}`, `Lleva el producto. Te pagan ${price} cuando cierren el trato juntos, los dos manteniendo presionado el botón.`);
+      }
       return line('Encuentro agendado');
     }
     case 'Released':
