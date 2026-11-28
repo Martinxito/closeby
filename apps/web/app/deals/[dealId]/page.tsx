@@ -98,6 +98,12 @@ function FileCheckNote({ check }: { check: FileCheck }) {
       <p className="muted">
         Lo revisó una inteligencia artificial antes de que pagues, y puede equivocarse. Es el mismo archivo que vas a recibir.
       </p>
+      {check.record && (
+        // The reviewer's signed public record: verdict and note can no longer be changed.
+        <a className="nav-link" href={`https://explorer.solana.com/tx/${check.record.signature}?cluster=devnet`} target="_blank" rel="noreferrer">
+          Ver el registro público de esta revisión <span aria-hidden="true">↗</span>
+        </a>
+      )}
     </section>
   );
 }

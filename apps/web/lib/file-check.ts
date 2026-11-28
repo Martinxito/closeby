@@ -20,6 +20,8 @@ export type FileCheck = {
   content_hash: string;
   model: string;
   checked_at: string;
+  /** The reviewer's signed record on Solana (lib/reviewer-record.ts), when it was sent. */
+  record?: { signature: string; reviewer: string };
 };
 
 export type FileToCheck = {
