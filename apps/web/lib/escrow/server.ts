@@ -37,6 +37,30 @@ export async function getOrder(dealId: string, seller: string | null): Promise<O
 }
 
 /**
+ * Orders for several deals at once, keyed by deal ID; a deal with no order is simply
+ * absent. The account screen reads a whole list, and asking one at a time would be one
+ * round trip per sale.
+ */
+export async function getOrders(refs: { dealId: string; seller: string }[]): Promise<Map<string, Order>> {
+  if (refs.length === 0) return new Map();
+
+  if (escrowMode() === 'chain') {
+    // One account read each, and none depends on another, so they go out together. A sale
+    // whose order cannot be read drops out of the map rather than failing the whole list:
+    // the caller shows it as published, which is the safe way to be wrong here.
+    const found = await Promise.all(refs.map((ref) => fetchChainOrder(ref.dealId, ref.seller).catch(() => null)));
+    return new Map(found.filter((order): order is Order => order !== null).map((order) => [order.dealId, order]));
+  }
+
+  const { data, error } = await getSupabase()
+    .from('mock_orders')
+    .select('*')
+    .in('deal_id', refs.map((ref) => ref.dealId));
+  if (error) throw new Error(`Could not load orders: ${error.message}`);
+  return new Map(((data ?? []) as MockOrderRow[]).map((row) => [row.deal_id, fromRow(row)]));
+}
+
+/**
  * Mock mode only: apply one action and persist it. The signer is trusted as given,
  * because in mock mode there is no real signature to verify. In chain mode the user's
  * wallet signs the transaction and the program enforces the rules instead.

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { FileArrowUp, Handshake } from '@phosphor-icons/react/ssr';
 import { TestBalance } from '@/components/test-balance';
 import SiteHeader from '../site-header';
+import { SellingList } from './selling-list';
 
 export const metadata: Metadata = { title: 'Tu cuenta | Closeby' };
 
@@ -28,6 +29,9 @@ export default function AccountPage() {
             <span>Se lo entregas a alguien en persona.</span>
           </Link>
         </div>
+
+        {/* Below the two ways in: what is already out there, and where each one stands. */}
+        <SellingList />
       </main>
     </>
   );

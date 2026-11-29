@@ -55,6 +55,22 @@ export async function getDeal(dealId: string): Promise<Deal | null> {
   return data;
 }
 
+/**
+ * Everything this seller has published, newest first. Feeds "Lo que tienes en venta"
+ * (app/cuenta). The cap is a safety net, not a feature: a demo account has a handful.
+ */
+export async function listDealsBySeller(seller: string): Promise<Deal[]> {
+  const { data, error } = await getSupabase()
+    .from('deals')
+    .select('*')
+    .eq('seller', seller)
+    .order('created_at', { ascending: false })
+    .limit(60);
+
+  if (error) throw new Error(`Could not list the deals of ${seller}: ${error.message}`);
+  return (data ?? []) as Deal[];
+}
+
 export type NewDigitalDeal = {
   deal_id: string;
   seller: string;
