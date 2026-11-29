@@ -10,8 +10,8 @@ import { PrivyProvider, usePrivy } from '@privy-io/react-auth';
 import { useSignTransaction, useWallets } from '@privy-io/react-auth/solana';
 import { PublicKey, VersionedTransaction } from '@solana/web3.js';
 import { Buffer } from 'buffer';
-import { useCallback, useMemo, type ReactNode } from 'react';
-import { UserError } from '../user-error';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { UserError, friendlyMessage } from '../user-error';
 import { WalletContext } from './context';
 import type { Wallet } from './types';
 
@@ -51,8 +51,34 @@ function PrivyWalletBridge({ children }: { children: ReactNode }) {
   const address = privy.authenticated ? (embedded?.address ?? null) : null;
   const label = privy.user?.email?.address ?? privy.user?.google?.email ?? null;
 
-  const login = useCallback(async () => privy.login(), [privy]);
-  const logout = useCallback(async () => privy.logout(), [privy]);
+  // Login and logout are called from `onClick`, which discards what they return. So they
+  // must not reject: a rejection with nobody listening is a button that does nothing, and
+  // that is how the old test login failed for a whole day (decision 0011). Whatever goes
+  // wrong is kept here instead, and <WalletAlert> is what shows it.
+  const [error, setError] = useState<string | null>(null);
+  const dismissError = useCallback(() => setError(null), []);
+
+  // `unknown`, not `Promise<unknown>`: Privy's logout is synchronous and its login is not.
+  // Awaiting either is correct, and a throw from the synchronous one is caught just the same.
+  const attempt = useCallback(async (action: () => unknown, fallback: string) => {
+    setError(null);
+    try {
+      await action();
+    } catch (err) {
+      // Closing the modal is a decision, not a failure: it must not raise an alarm.
+      if (isDismissal(err)) return;
+      setError(friendlyMessage(err, fallback));
+    }
+  }, []);
+
+  const login = useCallback(
+    () => attempt(() => privy.login(), 'No pudimos abrir el ingreso. Intenta de nuevo.'),
+    [attempt, privy],
+  );
+  const logout = useCallback(
+    () => attempt(() => privy.logout(), 'No pudimos cerrar tu sesión. Intenta de nuevo.'),
+    [attempt, privy],
+  );
 
   const signTransaction = useCallback(
     async (transactionBase64: string): Promise<string> => {
@@ -91,11 +117,19 @@ function PrivyWalletBridge({ children }: { children: ReactNode }) {
       label,
       login,
       logout,
+      error,
+      dismissError,
       signTransaction,
       getAccessToken,
     }),
-    [privy.ready, privy.authenticated, walletsReady, address, label, login, logout, signTransaction, getAccessToken],
+    [privy.ready, privy.authenticated, walletsReady, address, label, login, logout, error, dismissError, signTransaction, getAccessToken],
   );
 
   return <WalletContext.Provider value={wallet}>{children}</WalletContext.Provider>;
+}
+
+/** Whether the user simply closed Privy's modal, which is not something to report. */
+function isDismissal(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : String(err ?? '');
+  return /cancel|closed|dismiss|abort|user rejected|exited/i.test(message);
 }

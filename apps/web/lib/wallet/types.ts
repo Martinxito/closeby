@@ -9,9 +9,22 @@ export type Wallet = {
   address: string | null;
   /** Something to greet the user with (email or name). Never show the address on screen. */
   label: string | null;
-  /** Opens the provider's login (Google or email). Resolves when logged in. */
+  /**
+   * Opens the provider's login (Google or email). Resolves when logged in.
+   *
+   * It never rejects. Screens call it from `onClick`, which throws the promise away, so a
+   * rejection would have nobody listening and the button would look like it did nothing.
+   * That is exactly how the old test login failed, in silence
+   * ([decision 0011](../../../docs/decisions/0011-privy-is-the-only-login.md)). What goes
+   * wrong lands in `error` instead, where something can show it.
+   */
   login: () => Promise<void>;
+  /** Same contract as `login`: never rejects, failures land in `error`. */
   logout: () => Promise<void>;
+  /** Why the last login or logout failed, in Spanish, or null. Shown by <WalletAlert>. */
+  error: string | null;
+  /** Clears `error`. A new login attempt clears it too. */
+  dismissError: () => void;
   /**
    * Signs a serialized Solana transaction (base64) in the background, with no pop-up,
    * and returns it signed (base64). Our server adds the fee payer signature.

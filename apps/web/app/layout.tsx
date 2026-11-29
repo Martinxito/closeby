@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { WalletAlert } from '@/components/wallet-alert';
 import { WalletProvider } from '@/lib/wallet';
 import './globals.css';
 
@@ -12,7 +13,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="es-CL" data-scroll-behavior="smooth">
       <body>
-        <WalletProvider>{children}</WalletProvider>
+        <WalletProvider>
+          {children}
+          {/* Inside the provider, and only once: a failed login belongs to no screen. */}
+          <WalletAlert />
+        </WalletProvider>
       </body>
     </html>
   );
