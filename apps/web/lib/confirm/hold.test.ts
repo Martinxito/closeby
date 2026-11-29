@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACCEPT_WINDOW_MS, GRACE_MS, emptyState, firstAcceptedAt, tick, viewFor, type HoldState, type Role } from './hold';
+import { ACCEPT_WINDOW_MS, GRACE_MS, emptyState, firstAcceptedAt, shouldApplyReply, tick, viewFor, type HoldState, type Role } from './hold';
 
 const T0 = 1_700_000_000_000;
 
@@ -90,5 +90,29 @@ describe('what each phone sees', () => {
   it('shows both as done once confirmed', () => {
     const done = accept(accept(emptyState(), 'buyer', T0), 'seller', T0 + 10);
     expect(viewFor(done, 'buyer', T0 + 20)).toMatchObject({ status: 'confirmed', me: { holding: true }, peer: { holding: true } });
+  });
+});
+
+describe('which answer a phone believes', () => {
+  // The regression this guards: reports leave every TICK_ACTIVE_MS without waiting, so on a
+  // link slower than that every answer is superseded before it lands. Keeping only the answer
+  // to the latest report meant keeping none of them, and the phone never learned the other
+  // side had accepted: it sat on a countdown that never ended until someone reloaded.
+  it('applies an answer that landed after newer reports went out', () => {
+    expect(shouldApplyReply(1, 0)).toBe(true);
+  });
+
+  it('applies answers that arrive out of order, newest wins', () => {
+    let applied = 0;
+    for (const id of [1, 3]) {
+      expect(shouldApplyReply(id, applied)).toBe(true);
+      applied = id;
+    }
+    // Report 2's answer was overtaken by 3's: it describes an older moment, so it is dropped.
+    expect(shouldApplyReply(2, applied)).toBe(false);
+  });
+
+  it('never applies the same answer twice', () => {
+    expect(shouldApplyReply(7, 7)).toBe(false);
   });
 });

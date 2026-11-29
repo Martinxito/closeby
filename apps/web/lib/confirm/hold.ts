@@ -88,6 +88,22 @@ export function tick(state: HoldState, event: HoldEvent, now: number): HoldState
   return { ...next, status: firstAcceptedAt(next) === null ? 'idle' : 'holding' };
 }
 
+/**
+ * Which answer a phone should believe when several are in the air at once.
+ *
+ * Reports leave every TICK_ACTIVE_MS without waiting for the previous answer, so on a link
+ * slower than that gap, three or four are in flight together and they can land out of order.
+ * Keep an answer only if it is newer than the newest one already applied.
+ *
+ * The tempting rule — keep only the answer to the most recent report — reads the same and is
+ * wrong: when a round trip is slower than the gap between reports, every answer is already
+ * superseded by the time it lands, so the phone applies none of them and never finds out the
+ * other side accepted. That is the bug this function exists to prevent.
+ */
+export function shouldApplyReply(id: number, lastApplied: number): boolean {
+  return id > lastApplied;
+}
+
 export function viewFor(state: HoldState, role: Role, now: number): HoldView {
   const confirmed = state.status === 'confirmed';
   // An acceptance whose window ran out is gone, even if no report has cleared it yet.
