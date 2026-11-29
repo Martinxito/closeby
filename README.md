@@ -6,7 +6,7 @@ Built for the **Dev3pack Hackathon (Solana)**, Santiago hub, 27–29 November 20
 
 | | |
 | --- | --- |
-| **Live demo** | _TBD: Vercel URL_ |
+| **Live demo** | [closeby-hazel.vercel.app](https://closeby-hazel.vercel.app) (Devnet, log in by email) |
 | **Video** | _TBD_ |
 | **Program (Devnet)** | [`4vaVcMbVh5czXPMw3w6FCp8AFjNNuVtaquppq6ZEzugT`](https://explorer.solana.com/address/4vaVcMbVh5czXPMw3w6FCp8AFjNNuVtaquppq6ZEzugT?cluster=devnet) |
 
