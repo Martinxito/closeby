@@ -1,18 +1,18 @@
 'use client';
 
-// The two-handed confirmation (docs/decisions/0006-two-sided-confirmation.md).
+// The two-sided confirmation (docs/decisions/0013-accept-within-five-seconds.md).
 //
-// Buyer and seller each hold their own button. The deal closes only when both are pressing
-// at the same time for three seconds; letting go at any point puts the count back to zero.
-// Starting earlier buys nothing, so there is no advantage in pressing first.
+// Buyer and seller each tap "Aceptar". When one accepts, the other sees "El vendedor aceptó.
+// Acepta en 5 s" with a countdown; the deal closes when the second one accepts in time. If
+// the countdown runs out, the first acceptance is dropped and they start over.
 //
-// The server owns the clock and decides (lib/confirm/hold.ts). This file reports "pressing"
-// or "let go", draws what the server answers, and — on the buyer's phone — signs the release
-// once the server says the three seconds happened.
+// The server owns the clock and decides (lib/confirm/hold.ts). This file sends "I accept"
+// or a heartbeat, draws what the server answers, and — once the server says both accepted —
+// signs the release (on chain, both phones sign the same transaction: decision 0009).
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { HOLD_MS, type HoldView, type Role } from '@/lib/confirm/hold';
+import { type HoldView, type Role } from '@/lib/confirm/hold';
 import { signRelease } from '@/lib/confirm/sign-release';
 import { sendEscrowAction } from '@/lib/escrow/client';
 import { EscrowError } from '@/lib/escrow/types';
@@ -20,9 +20,9 @@ import { friendlyMessage } from '@/lib/user-error';
 import { useWallet } from '@/lib/wallet';
 import './hold-to-confirm.css';
 
-/** While someone is pressing. Must stay well under STALE_MS so a lost report is survivable. */
-const TICK_ACTIVE_MS = 150;
-/** While nobody is: enough to notice the other person getting ready. */
+/** While a window is open: often enough for the countdown and to close without delay. */
+const TICK_ACTIVE_MS = 250;
+/** While nobody has accepted: enough to notice the other person accepting within a second. */
 const TICK_IDLE_MS = 1000;
 
 const RADIUS = 54;
@@ -38,14 +38,15 @@ export function HoldToConfirm({ dealId, role }: Props) {
   const router = useRouter();
 
   const [view, setView] = useState<HoldView | null>(null);
-  const [held, setHeld] = useState(false);
-  const [cancelled, setCancelled] = useState(false);
+  /** Tapped, and the server has not answered that tap yet. */
+  const [sending, setSending] = useState(false);
+  const [expired, setExpired] = useState(false);
   const [releasing, setReleasing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const heldRef = useRef(false);
+  const acceptRef = useRef(false);
   const viewRef = useRef<HoldView | null>(null);
-  /** The server's clock minus ours, so the ring can be drawn without asking anyone. */
+  /** The server's clock minus ours, so the countdown can run without asking anyone. */
   const offsetRef = useRef(0);
   const seqRef = useRef(0);
   const haltedRef = useRef(false);
@@ -67,14 +68,13 @@ export function HoldToConfirm({ dealId, role }: Props) {
     viewRef.current = next;
     setView(next);
 
-    if (next.overlapStartedAt !== null) setCancelled(false);
-    // They were pressing together and now they are not. Only say so if the ring had visibly
-    // moved: a quarter-second brush does not deserve a warning.
-    if (previous?.overlapStartedAt != null && next.overlapStartedAt === null && next.status !== 'confirmed') {
-      if (previous.serverNow - previous.overlapStartedAt > HOLD_MS / 5) {
-        setCancelled(true);
-        buzz(45);
-      }
+    if (next.windowEndsAt !== null) setExpired(false);
+    // The other side accepted: a short buzz so a phone in a pocket still notices.
+    if (!previous?.peer.holding && next.peer.holding && next.status !== 'confirmed') buzz(30);
+    // A window that was open closed without both: tell them, so nobody waits for nothing.
+    if (previous?.status === 'holding' && next.status === 'idle') {
+      setExpired(true);
+      buzz(45);
     }
     if (next.status === 'confirmed') {
       haltedRef.current = true;
@@ -82,44 +82,44 @@ export function HoldToConfirm({ dealId, role }: Props) {
     }
   }, []);
 
-  const report = useCallback(
-    async (pressed: boolean) => {
-      const id = ++seqRef.current;
-      const sentAt = Date.now();
-      try {
-        const token = await wallet.getAccessToken();
-        const response = await fetch(`/api/deals/${dealId}/confirm-hold`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token ?? ''}` },
-          body: JSON.stringify({ pressed }),
-          // A "let go" still has to leave even if the page is on its way out.
-          keepalive: !pressed,
-        });
-        const body = (await response.json()) as HoldView | { error: { code: string; message: string } };
-        // A newer report is already on its way: whatever it answers is the truth, not this.
-        if (id !== seqRef.current || !aliveRef.current) return;
+  const report = useCallback(async () => {
+    const id = ++seqRef.current;
+    const sentAt = Date.now();
+    // An acceptance goes out once; every other report is a heartbeat that reads the state.
+    const pressed = acceptRef.current;
+    acceptRef.current = false;
+    try {
+      const token = await wallet.getAccessToken();
+      const response = await fetch(`/api/deals/${dealId}/confirm-hold`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token ?? ''}` },
+        body: JSON.stringify({ pressed }),
+      });
+      const body = (await response.json()) as HoldView | { error: { code: string; message: string } };
+      if (pressed) setSending(false);
+      // A newer report is already on its way: whatever it answers is the truth, not this.
+      if ((id !== seqRef.current && !pressed) || !aliveRef.current) return;
 
-        if ('error' in body) {
-          // 409 means the deal is no longer waiting for this (someone cancelled, or we just
-          // closed it ourselves and the page has not caught up). Stop, do not nag.
-          haltedRef.current = true;
-          if (response.status !== 409) setError(body.error.message);
-          return;
-        }
-
-        // Halve the round trip to line up the two clocks; the ring is drawn from this.
-        offsetRef.current = body.serverNow - (sentAt + Date.now()) / 2;
-        setError(null);
-        absorb(body);
-      } catch {
-        // A dropped report is not worth a message: the next one is milliseconds away, and if
-        // it is us who went quiet, the other side sees us let go, which is the safe outcome.
+      if ('error' in body) {
+        // 409 means the deal is no longer waiting for this (someone cancelled, or we just
+        // closed it ourselves and the page has not caught up). Stop, do not nag.
+        haltedRef.current = true;
+        if (response.status !== 409) setError(body.error.message);
+        return;
       }
-    },
-    [absorb, dealId, wallet],
-  );
 
-  // One loop for both jobs: it reports whether we are pressing and brings back the answer.
+      // Halve the round trip to line up the two clocks; the countdown is drawn from this.
+      offsetRef.current = body.serverNow - (sentAt + Date.now()) / 2;
+      setError(null);
+      absorb(body);
+    } catch {
+      // A lost heartbeat is not worth a message: the next one is a moment away. A lost
+      // acceptance is sent again with the next report.
+      if (pressed) acceptRef.current = true;
+    }
+  }, [absorb, dealId, wallet]);
+
+  // One loop: it sends the acceptance when there is one and brings back the state.
   useEffect(() => {
     if (!wallet.address) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -127,76 +127,55 @@ export function HoldToConfirm({ dealId, role }: Props) {
 
     const loop = () => {
       if (stopped || haltedRef.current) return;
-      if (document.visibilityState === 'visible') void report(heldRef.current);
-      const busy = heldRef.current || viewRef.current?.peer.holding === true;
+      if (document.visibilityState === 'visible' || acceptRef.current) void report();
+      const busy = acceptRef.current || viewRef.current?.status === 'holding';
       timer = setTimeout(loop, busy ? TICK_ACTIVE_MS : TICK_IDLE_MS);
     };
 
-    // Pressing must not wait out an idle second, so press/let go restart the loop at once.
+    // Accepting must not wait out an idle second, so a tap restarts the loop at once.
     kickRef.current = () => {
       clearTimeout(timer);
       loop();
     };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') kickRef.current();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     loop();
 
     return () => {
       stopped = true;
       clearTimeout(timer);
       kickRef.current = () => {};
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [report, wallet.address]);
 
-  const press = useCallback(() => {
-    if (heldRef.current || haltedRef.current) return;
-    heldRef.current = true;
-    setHeld(true);
+  const accept = useCallback(() => {
+    if (haltedRef.current || viewRef.current?.me.holding) return;
+    acceptRef.current = true;
+    setSending(true);
+    setExpired(false);
     buzz(10);
     kickRef.current();
   }, []);
 
-  const letGo = useCallback(() => {
-    if (!heldRef.current) return;
-    heldRef.current = false;
-    setHeld(false);
-    kickRef.current();
-  }, []);
-
-  // Leaving the page, locking the screen or switching apps is letting go. The report may not
-  // make it, and it does not have to: silence counts as letting go on the server too.
+  // The countdown and the ring are drawn from the server's deadline, never from a reply,
+  // so they run smoothly between reports.
   useEffect(() => {
-    const drop = () => {
-      if (!heldRef.current) return;
-      heldRef.current = false;
-      setHeld(false);
-      void report(false);
-    };
-    const onVisibility = () => {
-      if (document.visibilityState === 'hidden') drop();
-      else kickRef.current();
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('pagehide', drop);
-    return () => {
-      document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('pagehide', drop);
-    };
-  }, [report]);
-
-  // The ring is drawn from the shared start time, never from a reply, so it never stutters.
-  useEffect(() => {
-    const steps = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let frame = 0;
     const paint = () => {
       const current = viewRef.current;
-      let done = current?.status === 'confirmed' ? 1 : 0;
-      if (current?.overlapStartedAt != null && current.status !== 'confirmed') {
-        done = clamp((Date.now() + offsetRef.current - current.overlapStartedAt) / HOLD_MS);
+      let left = 0; // fraction of the window still open
+      if (current?.status === 'confirmed') left = 0;
+      else if (current?.windowEndsAt != null) {
+        left = clamp((current.windowEndsAt - (Date.now() + offsetRef.current)) / current.windowMs);
       }
-      // No sweeping motion for anyone who asked for less of it: whole seconds instead.
-      const shown = steps ? Math.floor(done * 3) / 3 : done;
-      if (ringRef.current) ringRef.current.style.strokeDashoffset = String(RING * (1 - shown));
+      const shownRing = current?.status === 'confirmed' ? 1 : left;
+      if (ringRef.current) ringRef.current.style.strokeDashoffset = String(RING * (1 - shownRing));
       if (countRef.current) {
-        countRef.current.textContent = current?.overlapStartedAt != null && done < 1 ? String(Math.ceil((1 - done) * 3)) : '';
+        countRef.current.textContent =
+          current?.windowEndsAt != null && current.status !== 'confirmed' ? String(Math.max(1, Math.ceil(left * (current.windowMs / 1000)))) : '';
       }
       frame = requestAnimationFrame(paint);
     };
@@ -214,8 +193,8 @@ export function HoldToConfirm({ dealId, role }: Props) {
       if (ON_CHAIN) await signRelease(dealId, wallet);
       else await sendEscrowAction({ type: 'confirm_handover', dealId }, wallet);
     } catch (err) {
-      // Let them try again without holding the button for another three seconds: the
-      // handshake already happened, it is the payment that did not go through.
+      // Let them try again without accepting again: both already accepted, it is the
+      // payment that did not go through.
       releasedRef.current = false;
       setError(err instanceof EscrowError ? err.message : friendlyMessage(err));
     } finally {
@@ -233,10 +212,10 @@ export function HoldToConfirm({ dealId, role }: Props) {
   }, [view?.status, role, release]);
 
   useEffect(() => {
-    if (!cancelled) return;
-    const id = setTimeout(() => setCancelled(false), 3000);
+    if (!expired) return;
+    const id = setTimeout(() => setExpired(false), 4000);
     return () => clearTimeout(id);
-  }, [cancelled]);
+  }, [expired]);
 
   if (!wallet.ready) return <p className="muted">Cargando…</p>;
   if (!wallet.address) {
@@ -247,37 +226,20 @@ export function HoldToConfirm({ dealId, role }: Props) {
     );
   }
 
-  const status = view?.status ?? 'idle';
-  const peerHolding = view?.peer.holding ?? false;
-  const together = status === 'holding' && view?.overlapStartedAt != null;
-  const done = status === 'confirmed';
+  const done = view?.status === 'confirmed';
+  const mine = (view?.me.holding ?? false) || sending;
+  const theirs = view?.peer.holding ?? false;
+  const other = role === 'buyer' ? 'vendedor' : 'comprador';
 
   return (
-    <div className="hold" data-state={done ? 'done' : together ? 'together' : held || peerHolding ? 'waiting' : 'idle'}>
+    <div className="hold" data-state={done ? 'done' : theirs && !mine ? 'together' : mine ? 'waiting' : 'idle'}>
       <button
         type="button"
         className="hold-button"
-        aria-label="Mantén presionado para cerrar el trato"
-        aria-pressed={held}
-        disabled={done}
-        onPointerDown={(event) => {
-          // Keep the press even if the finger slides off the button.
-          event.currentTarget.setPointerCapture(event.pointerId);
-          press();
-        }}
-        onPointerUp={letGo}
-        onPointerCancel={letGo}
-        onLostPointerCapture={letGo}
-        onKeyDown={(event) => {
-          if (event.key !== ' ' && event.key !== 'Enter') return;
-          event.preventDefault();
-          if (!event.repeat) press();
-        }}
-        onKeyUp={(event) => {
-          if (event.key === ' ' || event.key === 'Enter') letGo();
-        }}
-        onBlur={letGo}
-        onContextMenu={(event) => event.preventDefault()}
+        aria-label={theirs && !mine ? `El ${other} aceptó. Toca para aceptar y cerrar el trato` : 'Aceptar y cerrar el trato'}
+        aria-pressed={mine}
+        disabled={done || mine}
+        onClick={accept}
       >
         <svg className="hold-ring" viewBox="0 0 120 120" aria-hidden="true">
           <circle className="hold-ring-track" cx="60" cy="60" r={RADIUS} />
@@ -285,19 +247,19 @@ export function HoldToConfirm({ dealId, role }: Props) {
         </svg>
         <span className="hold-face">
           <span ref={countRef} className="hold-count" aria-hidden="true" />
-          <span className="hold-label">{done ? '✓' : held ? 'No sueltes' : 'Mantén presionado'}</span>
+          <span className="hold-label">{done ? '✓' : mine ? 'Aceptado' : 'Aceptar'}</span>
         </span>
       </button>
 
       <p className="hold-message" aria-live="polite">
-        {message({ done, releasing, together, held, peerHolding, cancelled, role })}
+        {message({ done, releasing, mine, theirs, expired, role, other })}
       </p>
 
       <div className="hold-sides" aria-hidden="true">
-        <span className="hold-side" data-holding={held}>
+        <span className="hold-side" data-holding={mine || done}>
           Tú
         </span>
-        <span className="hold-side" data-holding={peerHolding}>
+        <span className="hold-side" data-holding={theirs}>
           {role === 'buyer' ? 'Vendedor' : 'Comprador'}
         </span>
       </div>
@@ -319,29 +281,28 @@ export function HoldToConfirm({ dealId, role }: Props) {
 function message({
   done,
   releasing,
-  together,
-  held,
-  peerHolding,
-  cancelled,
+  mine,
+  theirs,
+  expired,
   role,
+  other,
 }: {
   done: boolean;
   releasing: boolean;
-  together: boolean;
-  held: boolean;
-  peerHolding: boolean;
-  cancelled: boolean;
+  mine: boolean;
+  theirs: boolean;
+  expired: boolean;
   role: Role;
+  other: string;
 }): string {
   if (done) {
     if (releasing) return 'Cerrando el trato entre los dos…';
     return role === 'buyer' ? '¡Listo! Le pagamos al vendedor y ya puedes descargar.' : '¡Listo! Trato cerrado.';
   }
-  if (together) return 'No suelten hasta que termine.';
-  if (held) return 'Esperando a la otra persona…';
-  if (peerHolding) return 'La otra persona ya está lista. Mantén presionado.';
-  if (cancelled) return 'Alguien soltó antes de tiempo. Vuelvan a intentarlo.';
-  return 'Mantengan presionado los dos a la vez, tres segundos.';
+  if (theirs && !mine) return `El ${other} aceptó. Acepta antes de que termine la cuenta.`;
+  if (mine) return `Aceptaste. Esperando que el ${other} acepte…`;
+  if (expired) return 'Se acabó el tiempo. Vuelvan a aceptar.';
+  return `Toca Aceptar cuando estés conforme. El ${other} tendrá 5 segundos para aceptar también.`;
 }
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
