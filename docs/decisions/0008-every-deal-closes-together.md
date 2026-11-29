@@ -1,6 +1,7 @@
 # 0008: Every deal closes with the two-handed hold, and the server enforces it
 
 - **Status:** Accepted, 28 Nov 2026.
+- **Gesture replaced by [0013](0013-accept-within-five-seconds.md)** (29 Nov): each side taps "Aceptar" and the other has five seconds, instead of holding together.
 - **Decided by:** Alex.
 - **Supersedes:** [0006](0006-two-sided-confirmation.md), which put the hold behind a flag and only in in-person deals.
 - **Supersedes:** [product.md](../product.md) rule 4 ("Confirmation is one button"), now for every kind of deal.

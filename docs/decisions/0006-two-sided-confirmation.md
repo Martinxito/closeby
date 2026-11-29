@@ -1,6 +1,7 @@
 # 0006: In-person deals close with a two-handed hold
 
 - **Status:** Superseded by [0008](0008-every-deal-closes-together.md), 28 Nov 2026. The gesture and its rules below still stand; what changed is that the flag is gone, digital sales use it too, and the server enforces it.
+- **Gesture replaced by [0013](0013-accept-within-five-seconds.md)** (29 Nov): each side taps "Aceptar" and the other has five seconds, instead of holding together.
 - **Decided by:** Alex.
 - **Supersedes, for in-person deals only:** [product.md](../product.md) rule 4 and [0003](0003-invisible-wallet.md) point 3, both of which say confirmation is a single tap by the buyer. Digital sales keep the single button.
 

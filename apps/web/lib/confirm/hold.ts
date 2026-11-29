@@ -1,28 +1,28 @@
-// Two-sided confirmation (docs/decisions/0006-two-sided-confirmation.md), as pure functions.
+// Two-sided confirmation (docs/decisions/0013-accept-within-five-seconds.md), as pure functions.
 //
-// Buyer and seller each hold their own button down. The deal closes only when their presses
-// overlap for HOLD_MS without a break. Who started first does not matter: one side can have
-// been holding for ten minutes and nothing happens until the other one joins, and the clock
-// only ever counts the part they share.
+// Buyer and seller each tap "Aceptar". The deal closes when the second one accepts within
+// ACCEPT_WINDOW_MS of the first. If the window runs out, the first acceptance is dropped and
+// they start over. Neither has to press at the same time as the other, and nobody can be
+// rushed into closing alone: one tap never closes anything.
 //
 // Our server is the only clock. It stamps every report the moment it arrives, so a phone
-// cannot claim a longer hold than it had. Clients only say "I am pressing" / "I let go".
-// Nothing here does I/O, so the rule can be tested on its own (./hold.test.ts).
+// cannot claim it accepted earlier than it did. Clients only say "I accept" (pressed: true)
+// or send a heartbeat (pressed: false). Nothing here does I/O (./hold.test.ts).
 
-/** How long both sides must overlap. */
-export const HOLD_MS = 3000;
+/** How long the other side has to accept once the first one did. What the countdown shows. */
+export const ACCEPT_WINDOW_MS = 5000;
 
 /**
- * Silence longer than this counts as letting go. It covers the cases where no "I let go"
- * ever arrives: locked screen, closed tab, phone out of signal. Clients report every
- * TICK_ACTIVE_MS while holding, so this leaves room for a few lost reports.
+ * Extra time the server allows after the countdown reaches zero, so a tap made on "1" that
+ * is still on its way over a slow connection is not lost. The screen never shows it.
  */
-export const STALE_MS = 600;
+export const GRACE_MS = 750;
 
 export type Role = 'buyer' | 'seller';
+/** `holding` means one side accepted and the window for the other is open. */
 export type HoldStatus = 'idle' | 'holding' | 'confirmed';
 
-/** One side of the deal. `pressedAt` is when its current press began, `seenAt` its last report. */
+/** One side of the deal. `pressedAt` is when it accepted (null if not), `seenAt` its last report. */
 export type Side = { pressedAt: number | null; seenAt: number | null };
 
 export type HoldState = {
@@ -32,19 +32,21 @@ export type HoldState = {
   confirmedAt: number | null;
 };
 
+/** `pressed: true` is "I accept". `pressed: false` is a heartbeat: it never withdraws an acceptance. */
 export type HoldEvent = { role: Role; pressed: boolean };
 
 /** What the browser needs to draw the button. Times are milliseconds since the epoch. */
 export type HoldView = {
   status: HoldStatus;
   role: Role;
+  /** `holding` = this side has accepted and is waiting for the other. */
   me: { holding: boolean };
   peer: { holding: boolean };
-  /** When the shared press began, or null if they are not pressing together right now. */
-  overlapStartedAt: number | null;
+  /** When the window for the second acceptance closes (as shown on screen), or null. */
+  windowEndsAt: number | null;
   confirmedAt: number | null;
-  holdMs: number;
-  /** The server's clock, so the browser can correct its own and animate without asking. */
+  windowMs: number;
+  /** The server's clock, so the browser can correct its own and count down without asking. */
   serverNow: number;
 };
 
@@ -54,61 +56,51 @@ export function emptyState(): HoldState {
 
 export const otherRole = (role: Role): Role => (role === 'buyer' ? 'seller' : 'buyer');
 
-/** A side is holding only if it pressed and we heard from it recently enough. */
-export function isHolding(side: Side, now: number): boolean {
-  return side.pressedAt !== null && side.seenAt !== null && now - side.seenAt <= STALE_MS;
+/** When the first of the two accepted, or null if neither has. */
+export function firstAcceptedAt(state: HoldState): number | null {
+  const times = [state.buyer.pressedAt, state.seller.pressedAt].filter((t): t is number => t !== null);
+  return times.length ? Math.min(...times) : null;
 }
 
-/** When the current shared press began, or null if the two are not pressing at the same time. */
-export function overlapStartedAt(state: HoldState, now: number): number | null {
-  if (!isHolding(state.buyer, now) || !isHolding(state.seller, now)) return null;
-  return Math.max(state.buyer.pressedAt ?? 0, state.seller.pressedAt ?? 0);
+/** True when an acceptance is waiting and its window (plus grace) has run out. */
+function expired(state: HoldState, now: number): boolean {
+  const first = firstAcceptedAt(state);
+  return first !== null && now > first + ACCEPT_WINDOW_MS + GRACE_MS;
 }
 
-/**
- * Applies one report. `now` is the server's clock at the moment the report arrived.
- * Letting go clears `pressedAt`, so pressing again always restarts the count from zero.
- */
+/** Applies one report. `now` is the server's clock at the moment the report arrived. */
 export function tick(state: HoldState, event: HoldEvent, now: number): HoldState {
   // Confirmed is the end of the road: the money moves next, and it moves once.
   if (state.status === 'confirmed') return state;
 
-  const mine = state[event.role];
-  // A press that follows a long silence is a new press, not the old one still going.
-  // Without this, a phone that lost signal mid-hold would come back claiming the whole gap.
-  const lost = mine.seenAt === null || now - mine.seenAt > STALE_MS;
-  const pressedAt = !event.pressed ? null : mine.pressedAt === null || lost ? now : mine.pressedAt;
-  const reported: Side = { pressedAt, seenAt: now };
+  // A window that ran out drops the waiting acceptance, so the next tap starts a new one.
+  const base: HoldState = expired(state, now)
+    ? { ...state, buyer: { ...state.buyer, pressedAt: null }, seller: { ...state.seller, pressedAt: null }, status: 'idle' }
+    : state;
 
-  // The other side: if it went quiet, treat it as having let go.
-  const settled = (side: Side): Side => (isHolding(side, now) ? side : { ...side, pressedAt: null });
+  const mine = base[event.role];
+  const reported: Side = { pressedAt: event.pressed && mine.pressedAt === null ? now : mine.pressedAt, seenAt: now };
+  const next: HoldState = { ...base, [event.role]: reported };
 
-  const next: HoldState = {
-    ...state,
-    buyer: event.role === 'buyer' ? reported : settled(state.buyer),
-    seller: event.role === 'seller' ? reported : settled(state.seller),
-  };
-
-  const startedAt = overlapStartedAt(next, now);
-  if (startedAt === null) return { ...next, status: 'idle' };
-
-  // Both sides must have reported *past* the mark. My own three seconds are not enough: the
-  // other one has to have said "still pressing" at or after it, or a release already on its
-  // way to us would arrive too late to stop the money.
-  const mark = startedAt + HOLD_MS;
-  const reached = now >= mark && (next.buyer.seenAt ?? 0) >= mark && (next.seller.seenAt ?? 0) >= mark;
-  return reached ? { ...next, status: 'confirmed', confirmedAt: now } : { ...next, status: 'holding' };
+  if (next.buyer.pressedAt !== null && next.seller.pressedAt !== null) {
+    return { ...next, status: 'confirmed', confirmedAt: now };
+  }
+  return { ...next, status: firstAcceptedAt(next) === null ? 'idle' : 'holding' };
 }
 
 export function viewFor(state: HoldState, role: Role, now: number): HoldView {
+  const confirmed = state.status === 'confirmed';
+  // An acceptance whose window ran out is gone, even if no report has cleared it yet.
+  const live = !confirmed && !expired(state, now);
+  const first = live ? firstAcceptedAt(state) : null;
   return {
-    status: state.status,
+    status: confirmed ? 'confirmed' : first === null ? 'idle' : 'holding',
     role,
-    me: { holding: isHolding(state[role], now) },
-    peer: { holding: isHolding(state[otherRole(role)], now) },
-    overlapStartedAt: overlapStartedAt(state, now),
+    me: { holding: confirmed || (live && state[role].pressedAt !== null) },
+    peer: { holding: confirmed || (live && state[otherRole(role)].pressedAt !== null) },
+    windowEndsAt: first === null ? null : first + ACCEPT_WINDOW_MS,
     confirmedAt: state.confirmedAt,
-    holdMs: HOLD_MS,
+    windowMs: ACCEPT_WINDOW_MS,
     serverNow: now,
   };
 }
