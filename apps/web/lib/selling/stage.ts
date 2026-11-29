@@ -59,6 +59,6 @@ export function describe(stage: Stage, kind: OrderKind): { status: string; detai
       : { status: 'Te lo encargaron', detail: 'Sube el archivo para poder cerrar el trato.' };
   }
   return kind === 'physical'
-    ? { status: 'Esperando que lo cierren', detail: 'En la junta, los dos mantienen presionado el botón.' }
-    : { status: 'Esperando que lo cierren', detail: 'Los dos mantienen presionado el botón y te pagamos.' };
+    ? { status: 'Esperando que lo cierren', detail: 'En la junta, los dos tocan Aceptar.' }
+    : { status: 'Esperando que lo cierren', detail: 'Los dos tocan Aceptar y te pagamos.' };
 }

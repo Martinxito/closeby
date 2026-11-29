@@ -31,7 +31,7 @@ const steps = [
   {
     label: 'Acuerdo',
     status: 'Mantienen presionado los dos',
-    detail: 'Se juntan y mantienen presionado a la vez. El trato cierra solo si coinciden tres segundos.',
+    detail: 'Se juntan y los dos tocan Aceptar: cuando uno acepta, el otro tiene 5 segundos.',
     symbol: '⊙',
     money: 1,
     item: 2,

@@ -11,7 +11,7 @@
 // posts the action to /api/escrow/mock, which checks the handshake the same way.
 import { NextResponse } from 'next/server';
 import { authenticate } from '@/lib/auth/server';
-import { addReleaseSignature, releaseDraft, releaseState } from '@/lib/confirm/release';
+import { addReleaseSignature, closedSignature, releaseDraft, releaseState } from '@/lib/confirm/release';
 import { isDealId } from '@/lib/deals';
 import { escrowMode } from '@/lib/escrow/server';
 import { EscrowError } from '@/lib/escrow/types';
@@ -21,6 +21,9 @@ export async function GET(request: Request, { params }: RouteContext<'/api/deals
   // waiting side already handed in.
   const onlyState = new URL(request.url).searchParams.has('state');
   return handle(request, params, async (dealId, viewer) => {
+    // Already sent by the other phone: that is success for this one too, not an error.
+    const closed = await closedSignature(dealId);
+    if (closed) return { signature: closed, mine: true, theirs: true };
     if (onlyState) return releaseState(dealId, viewer);
     const [draft, state] = await Promise.all([releaseDraft(dealId), releaseState(dealId, viewer)]);
     return { ...draft, ...state };

@@ -78,7 +78,7 @@ group('what each stage says', () => {
   it('tells the seller what to do, not just where things stand', () => {
     expect(describe(1, 'digital').detail).toMatch(/sube el archivo/i);
     expect(describe(1, 'physical').detail).toMatch(/hora y el lugar/i);
-    expect(describe(2, 'digital').detail).toMatch(/presionado/i);
+    expect(describe(2, 'digital').detail).toMatch(/aceptar/i);
   });
 
   it('says nothing about wallets, tokens or signatures', () => {

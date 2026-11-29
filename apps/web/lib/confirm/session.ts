@@ -20,7 +20,7 @@ export type PartyResult = { ok: true; role: Role } | { ok: false; status: number
 export async function requireHandshake(dealId: string): Promise<void> {
   const session = await readSession(dealId);
   if (session?.state.status !== 'confirmed') {
-    throw new EscrowError('HandshakeMissing', 'El trato se cierra cuando los dos mantienen presionado el botón a la vez.');
+    throw new EscrowError('HandshakeMissing', 'El trato se cierra cuando los dos aceptan.');
   }
 }
 

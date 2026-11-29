@@ -193,9 +193,10 @@ export function HoldToConfirm({ dealId, role }: Props) {
       if (ON_CHAIN) await signRelease(dealId, wallet);
       else await sendEscrowAction({ type: 'confirm_handover', dealId }, wallet);
     } catch (err) {
-      // Let them try again without accepting again: both already accepted, it is the
-      // payment that did not go through.
-      releasedRef.current = false;
+      // The other phone already closed it, or the order moved on: the page will show it.
+      if (err instanceof EscrowError && err.code === 'InvalidStatus') return;
+      // Both already accepted, it is the payment that did not go through. No automatic
+      // retry (it would hammer the RPC): "Reintentar el cierre" does it on demand.
       setError(err instanceof EscrowError ? err.message : friendlyMessage(err));
     } finally {
       setReleasing(false);
