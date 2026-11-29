@@ -17,7 +17,11 @@ import type { Wallet } from './types';
 
 export function PrivyWalletProvider({ children }: { children: ReactNode }) {
   const appId = process.env.NEXT_PUBLIC_PRIVY_APP_ID;
-  if (!appId) throw new Error('Missing NEXT_PUBLIC_PRIVY_APP_ID. See apps/web/.env.example.');
+  // Without an app ID there is no login, but there is still a site. Throwing here took the
+  // whole thing down, build included: `next build` renders every static page, so a missing
+  // variable stopped the build itself (CI builds with no secrets on purpose). The pages
+  // render, and pressing "Entrar" says what is wrong instead of doing nothing.
+  if (!appId) return <UnconfiguredWallet>{children}</UnconfiguredWallet>;
 
   return (
     <PrivyProvider
@@ -123,6 +127,42 @@ function PrivyWalletBridge({ children }: { children: ReactNode }) {
       getAccessToken,
     }),
     [privy.ready, privy.authenticated, walletsReady, address, label, login, logout, error, dismissError, signTransaction, getAccessToken],
+  );
+
+  return <WalletContext.Provider value={wallet}>{children}</WalletContext.Provider>;
+}
+
+/**
+ * Stand-in for a deployment with no `NEXT_PUBLIC_PRIVY_APP_ID`. Nobody can log in, and the
+ * screens say so the moment someone tries, rather than offering a button that goes nowhere.
+ * It grants nothing: no address, no token, so every server check still refuses.
+ */
+function UnconfiguredWallet({ children }: { children: ReactNode }) {
+  const [error, setError] = useState<string | null>(null);
+  const dismissError = useCallback(() => setError(null), []);
+
+  const login = useCallback(async () => {
+    // For us, in the logs. The message above is for whoever pressed the button.
+    console.error('Missing NEXT_PUBLIC_PRIVY_APP_ID. See apps/web/.env.example.');
+    setError('El ingreso no está disponible en este momento. Vuelve a intentarlo más tarde.');
+  }, []);
+
+  const wallet = useMemo<Wallet>(
+    () => ({
+      ready: true,
+      address: null,
+      label: null,
+      login,
+      // Unreachable: nobody is ever logged in here, so no screen offers a way out.
+      logout: async () => {},
+      error,
+      dismissError,
+      signTransaction: async () => {
+        throw new UserError('El ingreso no está disponible en este momento.');
+      },
+      getAccessToken: async () => null,
+    }),
+    [login, error, dismissError],
   );
 
   return <WalletContext.Provider value={wallet}>{children}</WalletContext.Provider>;

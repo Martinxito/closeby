@@ -49,9 +49,14 @@ to be misconfigured.
 ## Consequences
 
 - **The deployment needs `NEXT_PUBLIC_PRIVY_APP_ID`, `PRIVY_APP_SECRET`, `SUPABASE_URL` and
-  `SUPABASE_SECRET_KEY` set.** Without the Privy app ID the provider throws at render, by
-  design: a login that cannot work should say so at the top of the page rather than let
-  people press a button that goes nowhere.
+  `SUPABASE_SECRET_KEY` set.** Without the Privy app ID there is no login, but there is
+  still a site: the pages render and pressing "Entrar" says the login is unavailable, with
+  the exact variable name logged to the console for us.
+
+  This part was wrong at first. The provider threw during render instead, which with no
+  fallback left took down every page, including `next build`, which renders the static ones
+  and which CI runs with no secrets on purpose. A missing variable must not be able to stop
+  a build or blank a site; it may only stop the one thing it configures.
 - **Preview deployments cannot log in.** Privy does not accept `*.vercel.app` wildcards
   ([0003](0003-invisible-wallet.md)), so only hosts added by hand to Privy's allowed
   domains work. Before, a preview still had the test wallet to fall back on. It does not
