@@ -335,7 +335,7 @@ function message({
 }): string {
   if (done) {
     if (releasing) return 'Cerrando el trato entre los dos…';
-    return role === 'buyer' ? '¡Listo! Le pagamos al vendedor.' : '¡Listo! Trato cerrado.';
+    return role === 'buyer' ? '¡Listo! Le pagamos al vendedor y ya puedes descargar.' : '¡Listo! Trato cerrado.';
   }
   if (together) return 'No suelten hasta que termine.';
   if (held) return 'Esperando a la otra persona…';

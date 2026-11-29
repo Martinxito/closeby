@@ -11,6 +11,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 //
 // `money` and `item` are the node each chip rests on at the end of the step: 0 is the
 // buyer, 1 is Closeby, 2 is the seller.
+//
+// `dwellMs` is how long a beat sits on screen before the loop moves on. The first two are
+// steps on the way somewhere; the last one is the answer, so it holds far longer before
+// starting over. A loop that snaps back the instant it arrives never lets anyone finish
+// reading the thing it was built to show.
 const steps = [
   {
     label: 'Pago',
@@ -21,6 +26,7 @@ const steps = [
     item: 2,
     active: [0, 1],
     hold: false,
+    dwellMs: 5000,
   },
   {
     label: 'Acuerdo',
@@ -31,6 +37,7 @@ const steps = [
     item: 2,
     active: [0, 2],
     hold: true,
+    dwellMs: 5000,
   },
   {
     label: 'Listo',
@@ -41,11 +48,11 @@ const steps = [
     item: 0,
     active: [0, 2],
     hold: false,
+    dwellMs: 15000,
   },
 ];
 
 const nodes = ['Comprador', 'Closeby', 'Vendedor'];
-const STEP_MS = 4200;
 
 export default function DealPreview() {
   const [selected, setSelected] = useState(0);
@@ -81,9 +88,10 @@ export default function DealPreview() {
     return () => query.removeEventListener('change', read);
   }, []);
 
+  // Each beat waits out its own dwell and then hands over to the next, wrapping at the end.
   useEffect(() => {
     if (!looping) return;
-    const timer = setTimeout(() => setSelected((current) => (current + 1) % steps.length), STEP_MS);
+    const timer = setTimeout(() => setSelected((current) => (current + 1) % steps.length), steps[selected].dwellMs);
     return () => clearTimeout(timer);
   }, [looping, selected]);
 
@@ -281,7 +289,7 @@ export default function DealPreview() {
                 <span
                   key={selected}
                   className="step-progress"
-                  style={{ animationDuration: `${STEP_MS}ms`, animationPlayState: held ? 'paused' : 'running' }}
+                  style={{ animationDuration: `${step.dwellMs}ms`, animationPlayState: held ? 'paused' : 'running' }}
                 />
               )}
             </button>

@@ -24,6 +24,8 @@ Start here. This folder is the shared memory of the project: product rules, deci
 | [0007](decisions/0007-generated-previews.md) | The preview is built from the asset (two thirds, nearest neighbour, mark burned in), not uploaded | Accepted |
 | [0008](decisions/0008-every-deal-closes-together.md) | Every deal closes with the two-handed hold, digital included, and the server refuses to release without it | Accepted |
 | [0009](decisions/0009-release-takes-both-signatures.md) | `confirm_handover` takes both signatures on-chain; nothing pays the seller on a timer | Accepted, live on Devnet |
+| [0010](decisions/0010-the-hold-is-the-delivery.md) | The hold is the handover: a digital file is unlocked and paid for in one transaction, and downloads only after | Accepted |
+| [0011](decisions/0011-privy-is-the-only-login.md) | Privy is the only login; the test wallet and `WALLET_MODE` are removed | Accepted |
 
 ## How to keep this folder useful
 

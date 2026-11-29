@@ -2,10 +2,14 @@
 // callers pass the authenticated address (lib/auth/server.ts) and it overrides anything sent.
 import type { EscrowAction, EscrowActionType, SimpleActionType } from './types';
 
+// `open_delivery` is deliberately not here. Unlocking a file is half of closing the deal and
+// is never submitted on its own any more (decision 0010): the close builds it in
+// lib/escrow/close.ts, which does not come through this parser. Leaving it accepted would
+// let a buyer hand-craft a request that drops their own right to cancel and gains them
+// nothing — the download still waits for `Released`.
 const ACTIONS: EscrowActionType[] = [
   'create_order',
   'fund',
-  'open_delivery',
   'buyer_cancel',
   'confirm_handover',
   'refund_after_deadline',

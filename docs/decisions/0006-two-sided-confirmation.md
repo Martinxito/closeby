@@ -1,4 +1,4 @@
-# 0004: In-person deals close with a two-handed hold
+# 0006: In-person deals close with a two-handed hold
 
 - **Status:** Superseded by [0008](0008-every-deal-closes-together.md), 28 Nov 2026. The gesture and its rules below still stand; what changed is that the flag is gone, digital sales use it too, and the server enforces it.
 - **Decided by:** Alex.

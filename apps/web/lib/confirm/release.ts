@@ -12,7 +12,7 @@
 import 'server-only';
 
 import { PublicKey, VersionedTransaction } from '@solana/web3.js';
-import { instructionsFor } from '../escrow/chain-actions';
+import { closeInstructions } from '../escrow/close';
 import { escrowMode, getOrder } from '../escrow/server';
 import { EscrowError, type Order } from '../escrow/types';
 import { getDeal } from '../deals';
@@ -64,11 +64,10 @@ export async function releaseDraft(dealId: string): Promise<ReleaseDraft> {
       return { transaction: row.release_tx, ticket: row.release_ticket };
     }
 
+    // For a digital deal this is `open_delivery` *and* `confirm_handover` in one
+    // transaction: the file is unlocked and the seller paid together, or neither (0010).
     const order = await confirmableOrder(dealId);
-    const draft = await prepareSponsored(
-      await instructionsFor({ type: 'confirm_handover', dealId, signer: order.buyer! }),
-      new PublicKey(order.buyer!),
-    );
+    const draft = await prepareSponsored(await closeInstructions(dealId, order), new PublicKey(order.buyer!));
 
     // Whoever loses this race reads the winner's draft on the next turn of the loop, so the
     // two of them always end up signing the same bytes. Signatures start empty again: any

@@ -238,12 +238,15 @@ function digitalActions(order: Order, viewer: string, now: number): EscrowAction
       if (viewer !== order.seller) actions.push('fund');
       break;
     case 'Funded':
+      // No `open_delivery` on its own any more: unlocking is half of closing the deal, and
+      // the halves are not separable (decision 0010). The hold button is offered from
+      // `isConfirmable` instead, which is what the two phones agree on.
       if (now > (order.claimDeadline ?? Infinity)) actions.push('refund_after_deadline');
-      else if (isBuyer) actions.push('open_delivery', 'buyer_cancel');
+      else if (isBuyer) actions.push('buyer_cancel');
       break;
     case 'Delivered':
-      // Closing takes both of them, but the buyer is the one who submits it: the seller's
-      // half is their signature on the same transaction (decision 0009).
+      // Orders the old flow unlocked. Closing takes both of them, but the buyer is the one
+      // who submits it: the seller's half is their signature on the same transaction (0009).
       if (isBuyer) actions.push('confirm_handover');
       break;
   }
@@ -275,13 +278,18 @@ function physicalActions(order: Order, viewer: string, now: number): EscrowActio
 }
 
 /**
- * Whether `viewer` may download the file of a digital order: only its buyer, and only
- * after unlocking it on-chain (Delivered) or after paying the seller (Released).
- * A refunded buyer never unlocked the file, so Refunded is not allowed.
+ * Whether `viewer` may download the file of a digital order: only its buyer, and only once
+ * the deal is closed (Released).
+ *
+ * Paying is not receiving. While the order is Funded the money can still come back to the
+ * buyer, so the file must not be out there yet; the two-handed hold is what turns one into
+ * the other, and it unlocks and pays in the same transaction
+ * (docs/decisions/0010-the-hold-is-the-delivery.md). Delivered is deliberately *not* enough:
+ * an older order that was unlocked on its own still has to be closed before it downloads.
  */
 export function canDownload(order: Order | null, viewer: string | null): boolean {
   if (!order || !viewer || order.kind !== 'digital') return false;
-  return viewer === order.buyer && (order.status === 'Delivered' || order.status === 'Released');
+  return viewer === order.buyer && order.status === 'Released';
 }
 
 /** In-person: whether `viewer` may see the exact meeting place (only the two parties). */

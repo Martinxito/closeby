@@ -1,0 +1,179 @@
+/* "Lo que tienes en venta" (./selling-list.tsx).
+   -----------------------------------------------------------------------------
+   The stage is the colour, so this file is the design.
+
+   Three steps, because three things can be true about a sale: nobody has asked for it,
+   someone has, or it is waiting for the two of them to hold their button. Each step is
+   darker than the last, so a glance down the column reads as a queue with the urgent end
+   at the top. A fourth shade would be decoration, not information.
+
+   The violet is the brand accent (--accent, #4d47a7), not a new colour: step 1 is it
+   diluted into the page, step 2 is it at full strength. Step 1 is pitched well clear of
+   white on purpose: the page background is already lavender, so a pale tint would read as
+   a rendering artefact rather than as "someone is asking for this".
+
+   Every step keeps WCAG AA against its own background: step 1 is 9.4:1 for the title and
+   5.3:1 for the muted line, step 2 is 7.9:1 and 5.8:1.
+
+   Rows, not tiles: the colour only means something when you can compare one to the next
+   down a single column. */
+
+.selling-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.selling-row {
+  display: grid;
+  /* The icon runs the full height; the title and the price share the top line. */
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas:
+    'icon title  price'
+    'icon status status'
+    'icon detail detail';
+  column-gap: 0.85rem;
+  row-gap: 0.1rem;
+  align-items: center;
+  padding: clamp(0.8rem, 3.4vw, 1.1rem);
+  border: 1px solid var(--rim);
+  border-radius: 1.4rem;
+  background-color: rgba(255, 255, 255, 0.61);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(18px);
+  color: var(--ink);
+  text-decoration: none;
+  /* A sale changing stage under the seller's eyes should read as a change, not a jump.
+     The transition is the only motion here, and globals.css turns it off for anyone who
+     asked for less of it. */
+  transition: background-color 420ms, border-color 420ms, color 420ms, transform 170ms, box-shadow 170ms;
+}
+
+.selling-row:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 28px 70px -28px rgba(39, 45, 105, 0.5), inset 0 1px 0 var(--rim);
+}
+.selling-row:active { transform: translateY(1px); }
+.selling-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.selling-icon {
+  grid-area: icon;
+  align-self: start;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.8rem;
+  background: linear-gradient(155deg, #f5f7ff, #dde1fb);
+  color: var(--accent);
+  font-size: 1.25rem;
+  transition: background 420ms, color 420ms;
+}
+
+.selling-title {
+  grid-area: title;
+  align-self: end;
+  font-size: clamp(0.98rem, 3.3vw, 1.08rem);
+  letter-spacing: -0.02em;
+  /* A long title shortens instead of pushing the price off the row. */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selling-price {
+  grid-area: price;
+  align-self: end;
+  justify-self: end;
+  padding-left: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(0.85rem, 2.9vw, 0.95rem);
+  white-space: nowrap;
+}
+
+.selling-status {
+  grid-area: status;
+  justify-self: start;
+  font-size: clamp(0.8rem, 2.8vw, 0.88rem);
+  font-weight: 600;
+}
+
+.selling-detail {
+  grid-area: detail;
+  justify-self: start;
+  color: var(--muted);
+  font-size: clamp(0.76rem, 2.6vw, 0.83rem);
+  line-height: 1.4;
+  transition: color 420ms;
+}
+
+/* --- Stage 1: someone asked for it ---------------------------------------------------
+   The seller has something to do, or someone to wait for. Violet enters the card. */
+.selling-row[data-stage='1'] {
+  border-color: #b0a6e8;
+  background-color: #c9c1f0;
+}
+/* Muted grey washes out on violet. This is the same voice, pitched to its background,
+   and it keeps the line at 5.3:1 instead of slipping under AA. */
+.selling-row[data-stage='1'] .selling-detail { color: #414862; }
+.selling-row[data-stage='1'] .selling-icon {
+  background: linear-gradient(155deg, #efecfd, #b4a9e9);
+}
+
+/* --- Stage 2: waiting for the two of them --------------------------------------------
+   The deepest card, and the highest: the one with someone on the other end waiting. */
+.selling-row[data-stage='2'] {
+  border-color: rgba(255, 255, 255, 0.22);
+  background-color: #4a44a3;
+  color: #fff;
+  box-shadow: 0 26px 70px -30px rgba(39, 45, 105, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+.selling-row[data-stage='2'] .selling-detail { color: rgba(255, 255, 255, 0.8); }
+.selling-row[data-stage='2'] .selling-icon {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+.selling-row[data-stage='2']:hover {
+  box-shadow: 0 30px 78px -28px rgba(39, 45, 105, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+.selling-row[data-stage='2']:focus-visible { outline-color: #fff; }
+
+/* --- Empty and loading ---------------------------------------------------------------- */
+
+.selling-empty {
+  padding: clamp(1rem, 4vw, 1.4rem);
+  border: 1px dashed var(--line);
+  border-radius: 1.4rem;
+  font-size: 0.88rem;
+}
+
+.selling-row-ghost { pointer-events: none; }
+.selling-row-ghost .selling-icon { background: #e7eaf8; }
+
+.selling-ghost-line {
+  height: 0.72rem;
+  border-radius: 0.4rem;
+  background: linear-gradient(90deg, #e7eaf8 25%, #f2f4fd 50%, #e7eaf8 75%);
+  background-size: 280% 100%;
+  animation: selling-shimmer 1.4s linear infinite;
+}
+.selling-ghost-title { grid-area: title; width: 58%; }
+.selling-ghost-price { grid-area: price; width: 3.6rem; }
+.selling-ghost-status { grid-area: status; width: 38%; height: 0.62rem; }
+.selling-ghost-detail { grid-area: detail; width: 76%; height: 0.62rem; }
+
+@keyframes selling-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -180% 0; }
+}
+
+/* globals.css kills transitions for reduced motion, but a keyframe loop needs its own off
+   switch, landing on the state it would have held. */
+@media (prefers-reduced-motion: reduce) {
+  .selling-ghost-line { animation: none; background: #e7eaf8; }
+}

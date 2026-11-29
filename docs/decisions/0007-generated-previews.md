@@ -1,4 +1,4 @@
-# 0005: The preview is made from the asset, not uploaded by the seller
+# 0007: The preview is made from the asset, not uploaded by the seller
 
 - **Status:** Accepted, 28 Nov 2026.
 - **Decided by:** Alex.
