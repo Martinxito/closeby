@@ -1,0 +1,63 @@
+/* The guest login dialog (./demo-provider.tsx).
+   -----------------------------------------------------------------------------
+   It is the first thing anyone sees at a hackathon table, so it is built like the rest of
+   the app rather than like a browser dialog: the same glass card, the same radius, the
+   same button. Asking for a name should not feel like an interruption. */
+
+.demo-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(28, 32, 59, 0.42);
+  backdrop-filter: blur(6px);
+  animation: demo-backdrop-in 180ms ease-out both;
+}
+
+.demo-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: min(100%, 24rem);
+  padding: clamp(1.15rem, 5vw, 1.6rem);
+  border: 1px solid var(--rim);
+  border-radius: 1.4rem;
+  background: #fbfcff;
+  box-shadow: 0 32px 80px -28px rgba(39, 45, 105, 0.55);
+  animation: demo-dialog-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.demo-dialog strong {
+  font-size: clamp(1.15rem, 4.5vw, 1.4rem);
+  letter-spacing: -0.03em;
+}
+.demo-dialog .muted { font-size: 0.85rem; line-height: 1.45; }
+
+.demo-input {
+  width: 100%;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem; /* 16px or more, so iOS does not zoom the page on focus */
+}
+.demo-input::placeholder { color: #8b91ad; }
+.demo-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+@keyframes demo-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes demo-dialog-in {
+  from { opacity: 0; transform: translateY(0.75rem) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+/* globals.css only kills transitions, so these keyframes need their own off switch. */
+@media (prefers-reduced-motion: reduce) {
+  .demo-backdrop, .demo-dialog { animation: none; }
+}

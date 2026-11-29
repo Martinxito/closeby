@@ -26,6 +26,7 @@ Start here. This folder is the shared memory of the project: product rules, deci
 | [0009](decisions/0009-release-takes-both-signatures.md) | `confirm_handover` takes both signatures on-chain; nothing pays the seller on a timer | Accepted, live on Devnet |
 | [0010](decisions/0010-the-hold-is-the-delivery.md) | The hold is the handover: a digital file is unlocked and paid for in one transaction, and downloads only after | Accepted |
 | [0011](decisions/0011-privy-is-the-only-login.md) | Privy is the only login; the test wallet and `WALLET_MODE` are removed | Accepted |
+| [0012](decisions/0012-demo-login.md) | A guest login for demos: a name and a number, with a real Devnet wallet behind it | Accepted |
 
 ## How to keep this folder useful
 

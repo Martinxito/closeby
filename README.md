@@ -189,7 +189,8 @@ pnpm --filter @closeby/web dev                  # http://localhost:3000
 | `NEXT_PUBLIC_PRIVY_APP_ID`, `PRIVY_APP_SECRET` | **Required.** Privy app ID (public) and secret (server-only). Privy is the only login ([decision 0011](docs/decisions/0011-privy-is-the-only-login.md)); every host that logs in must be in Privy's allowed domains, and `*.vercel.app` wildcards are not accepted |
 | `GEMINI_API_KEY` | Optional. Google AI Studio key for the AI file check; without it there is no note. `GEMINI_MODEL` overrides the models, comma-separated and tried in order (default `gemini-flash-lite-latest,gemini-flash-latest`) |
 | `REVIEWER_SECRET_KEY` | Optional. Base58 key of the AI reviewer that signs check records; derived from the fee payer by default |
-| `RELAY_TICKET_SECRET` | Optional; derived from the fee payer by default |
+| `DEMO_LOGIN` | `1` swaps the Privy login for a guest one: a name plus a number, with a real Devnet keypair, so nobody at a demo has to give an email ([decision 0012](docs/decisions/0012-demo-login.md)). No `NEXT_PUBLIC_` twin: the browser asks the server. Never set it where real money could move |
+| `RELAY_TICKET_SECRET`, `DEMO_AUTH_SECRET` | Optional; derived from the fee payer and the Supabase key by default |
 
 To create your own fee payer and test mint instead, run `pnpm --filter @closeby/web setup:devnet`. It writes them to `.env.local`; if the airdrop is refused, fund the printed address at https://faucet.solana.com. A new mint needs its own program deployment and `init_config`, because the config is locked to one mint.
 
