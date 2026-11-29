@@ -15,7 +15,10 @@ let client: SupabaseClient | undefined;
 
 export function getSupabase(): SupabaseClient {
   if (!url || !secretKey) {
-    throw new Error('Missing SUPABASE_URL or SUPABASE_SECRET_KEY. See apps/web/.env.example.');
+    // Name the missing one. Next.js hides thrown messages in production, so this is read
+    // in the host's runtime log, where "one of these two" costs a deploy to narrow down.
+    const missing = [!url && 'SUPABASE_URL', !secretKey && 'SUPABASE_SECRET_KEY'].filter(Boolean);
+    throw new Error(`Missing ${missing.join(' and ')}. See apps/web/.env.example.`);
   }
   // No Supabase Auth: identity comes from the wallet, so there is no session to keep.
   client ??= createClient(url, secretKey, {
