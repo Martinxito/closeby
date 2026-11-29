@@ -6,7 +6,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Closeby',
-  description: 'Vende archivos por Instagram o WhatsApp sin que nadie se arriesgue: el comprador paga, la plata queda guardada aparte y le llega al vendedor cuando los dos aceptan.',
+  description: 'Compra y vende con desconocidos, en persona o por chat, sin que nadie se arriesgue: el comprador paga, la plata queda guardada aparte y le llega al vendedor cuando los dos aceptan.',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

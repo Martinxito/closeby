@@ -379,7 +379,7 @@ function Status({
         );
       }
       if (isSeller) {
-        return line(`Encuentro agendado ${when ? `· ${when}` : ''}`, `Lleva el producto. Te pagan ${price} cuando cierren el trato juntos, los dos manteniendo presionado el botón.`);
+        return line(`Encuentro agendado ${when ? `· ${when}` : ''}`, `Lleva el producto. Te pagan ${price} cuando los dos toquen Aceptar en la junta.`);
       }
       return line('Encuentro agendado');
     }
