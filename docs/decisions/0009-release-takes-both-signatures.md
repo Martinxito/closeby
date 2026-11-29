@@ -1,4 +1,4 @@
-# 0007: Paying the seller takes both signatures, on-chain
+# 0009: Paying the seller takes both signatures, on-chain
 
 - **Status:** Accepted and **live on Devnet**, 28 Nov 2026. 49 tests pass, and the on-chain binary's SHA-256 matches the build that passed them (upgrade `3iTKRVe…`, slot 527390178; see [program-plan.md](../program-plan.md#deployment-record)).
 - **Decided by:** Alex.
@@ -34,6 +34,13 @@ two people, the chain should be what says so.
   every fee, neither person needs SOL, and nobody sees a signing pop-up.
 
 ### The hole this opens, deliberately
+
+> **Closed by [0010](0010-the-hold-is-the-delivery.md), 28 Nov 2026.** Unlocking and paying
+> now happen in one transaction, so a digital order can no longer *reach* the state below:
+> `Delivered` exists only inside the closing transaction, and silence refunds the buyer when
+> the claim window ends. The decision itself is unchanged — both signatures, no timer that
+> pays the seller. What follows is why it was accepted at the time, and still applies to any
+> order left `Delivered` by the old flow.
 
 Once a digital order is `Delivered`, `confirm_handover` is the only instruction that can
 move its money. **If either side never signs, the vault keeps it. Nobody can get it out.**

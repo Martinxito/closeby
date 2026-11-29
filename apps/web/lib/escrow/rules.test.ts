@@ -142,8 +142,10 @@ describe('availableActions', () => {
     expect(availableActions(create(), null, T0)).toEqual([]);
   });
 
-  it('offers unlock and cancel to the buyer only, until the claim deadline', () => {
-    expect(availableActions(funded(), BUYER, T0)).toEqual(['open_delivery', 'buyer_cancel']);
+  it('offers cancel to the buyer only, and never unlocking on its own (decision 0010)', () => {
+    // Unlocking is half of closing the deal, and the halves cannot be taken separately:
+    // the hold button is what offers it, through isConfirmable.
+    expect(availableActions(funded(), BUYER, T0)).toEqual(['buyer_cancel']);
     expect(availableActions(funded(), SELLER, T0)).toEqual([]);
     expect(availableActions(funded(), SELLER, T0 + 601)).toEqual(['refund_after_deadline']);
   });
@@ -156,19 +158,26 @@ describe('availableActions', () => {
 });
 
 describe('canDownload', () => {
-  it('only the buyer, only after unlocking', () => {
-    expect(canDownload(create(), BUYER)).toBe(false);
-    expect(canDownload(funded(), BUYER)).toBe(false); // paid but not unlocked yet
-    expect(canDownload(delivered(), BUYER)).toBe(true);
-    expect(canDownload(delivered(), SELLER)).toBe(false);
-    expect(canDownload(delivered(), STRANGER)).toBe(false);
-    expect(canDownload(delivered(), null)).toBe(false);
+  const released = () => run(delivered(), { type: 'confirm_handover', dealId: '1', signer: BUYER }).order;
+
+  it('only the buyer, and only once the deal is closed', () => {
+    expect(canDownload(released(), BUYER)).toBe(true);
+    expect(canDownload(released(), SELLER)).toBe(false);
+    expect(canDownload(released(), STRANGER)).toBe(false);
+    expect(canDownload(released(), null)).toBe(false);
     expect(canDownload(null, BUYER)).toBe(false);
   });
 
-  it('still allowed after paying the seller, never after a refund', () => {
-    const released = run(delivered(), { type: 'confirm_handover', dealId: '1', signer: BUYER }).order;
-    expect(canDownload(released, BUYER)).toBe(true);
+  it('never before the two of them closed it (decision 0010)', () => {
+    // This is the whole point: paying is not receiving. While the order is Funded the money
+    // can still go back to the buyer, so the file must not be out there. Delivered is not
+    // enough either — an order the old flow unlocked still has to be closed.
+    expect(canDownload(create(), BUYER)).toBe(false);
+    expect(canDownload(funded(), BUYER)).toBe(false);
+    expect(canDownload(delivered(), BUYER)).toBe(false);
+  });
+
+  it('never after a refund', () => {
     const refunded = run(funded(), { type: 'buyer_cancel', dealId: '1', signer: BUYER }).order;
     expect(canDownload(refunded, BUYER)).toBe(false);
   });

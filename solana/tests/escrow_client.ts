@@ -69,6 +69,43 @@ describe('escrow client', () => {
     assert.equal(await escrow.findLastSignature(ref.seller, dealId), last);
   });
 
+  it('unlocks and pays in one transaction, which is how the web closes a digital deal', async () => {
+    // Decision 0010: the buyer never holds the file before the seller is paid, because the
+    // two-handed hold sends both instructions together. A transaction lands whole or not at
+    // all, so there is no moment in between — not even a failed one.
+    const seller = newSeller();
+    const dealId = newDealId();
+    const ref = { seller: seller.publicKey.toBase58(), dealId, buyer: buyer.publicKey.toBase58() };
+    await publish(seller, dealId);
+    await sendInstructions(await escrow.build.fund(ref), [buyer]);
+
+    const close = [...(await escrow.build.openDelivery(ref)), ...(await escrow.build.confirmHandover(ref))];
+    await sendInstructions(close, [buyer, seller]);
+
+    assert.equal((await escrow.fetchOrder(ref.seller, dealId))!.status, 'Released');
+    assert.equal(await balance(userTokenAddress(seller.publicKey, t.mint)), PRICE.toNumber());
+  });
+
+  it('will not let that transaction through on the buyer’s signature alone', async () => {
+    // The seller's signature is required by confirm_handover, so bundling the unlock with it
+    // cannot be used to slip past the other side: the whole transaction is rejected, and the
+    // file stays locked.
+    const seller = newSeller();
+    const dealId = newDealId();
+    const ref = { seller: seller.publicKey.toBase58(), dealId, buyer: buyer.publicKey.toBase58() };
+    await publish(seller, dealId);
+    await sendInstructions(await escrow.build.fund(ref), [buyer]);
+
+    const close = [...(await escrow.build.openDelivery(ref)), ...(await escrow.build.confirmHandover(ref))];
+    try {
+      await sendInstructions(close, [buyer]);
+      assert.fail('the seller must have to sign too');
+    } catch {
+      // Nothing moved: the order is still Funded, so the buyer can still be refunded.
+      assert.equal((await escrow.fetchOrder(ref.seller, dealId))!.status, 'Funded');
+    }
+  });
+
   it('refunds the buyer on buyer_cancel', async () => {
     const seller = newSeller();
     const dealId = newDealId();

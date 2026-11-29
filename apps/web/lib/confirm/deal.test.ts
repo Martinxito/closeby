@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Order } from '../escrow/types';
-import { holdRoleFor, isConfirmable, roleFor } from './deal';
+import { holdRoleFor, isConfirmable, needsUnlock, roleFor } from './deal';
 
 const SELLER = 'S'.repeat(44);
 const BUYER = 'B'.repeat(44);
@@ -26,10 +26,15 @@ function order(over: Partial<Order> = {}): Order {
 }
 
 describe('when a deal is waiting for both', () => {
-  it('waits once the file is unlocked, and not before', () => {
-    expect(isConfirmable(order({ status: 'Delivered' }))).toBe(true);
-    expect(isConfirmable(order({ status: 'Funded' }))).toBe(false);
+  it('waits from the moment the money is in, because the hold is the handover', () => {
+    // Decision 0010: the buyer does not unlock first and close afterwards. Holding the
+    // button together is what unlocks the file, so a paid deal is already waiting.
+    expect(isConfirmable(order({ status: 'Funded' }))).toBe(true);
     expect(isConfirmable(order({ status: 'Created', buyer: null }))).toBe(false);
+  });
+
+  it('still waits on orders the old flow unlocked', () => {
+    expect(isConfirmable(order({ status: 'Delivered' }))).toBe(true);
   });
 
   it('waits once an in-person meeting is agreed', () => {
@@ -55,9 +60,19 @@ describe('whose button is whose', () => {
   });
 
   it('shows no button while the deal is not waiting for one', () => {
-    expect(holdRoleFor(order({ status: 'Funded' }), BUYER)).toBeNull();
+    expect(holdRoleFor(order({ status: 'Created', buyer: null }), BUYER)).toBeNull();
+    expect(holdRoleFor(order({ status: 'Released' }), BUYER)).toBeNull();
     expect(holdRoleFor(order(), STRANGER)).toBeNull();
     expect(holdRoleFor(order(), SELLER)).toBe('seller');
+  });
+
+  it('does not list the unlock twice', () => {
+    // What `closeActions` is built on: a paid digital deal still has to be unlocked, and
+    // closing is what does it. An in-person deal has nothing to unlock, and neither does a
+    // digital one the old flow already opened — closing them is only the payment.
+    expect(needsUnlock(order({ status: 'Funded' }))).toBe(true);
+    expect(needsUnlock(order({ status: 'Delivered' }))).toBe(false);
+    expect(needsUnlock(order({ kind: 'physical', status: 'Scheduled' }))).toBe(false);
   });
 
   it('gives one side only to someone who is both, so they cannot close it alone', () => {
