@@ -375,7 +375,7 @@ function Status({
       if (isBuyer) {
         return line(
           `Encuentro agendado ${when ? `· ${when}` : ''}`,
-          'Revisa el producto en persona. Si está bien, cierren el trato juntos: uno toca Aceptar y el otro acepta dentro de 5 segundos y el vendedor recibe el pago al instante.',
+          'Revisa el producto en persona. Si está bien, cierren el trato juntos: uno toca Aceptar y el otro confirma y el vendedor recibe el pago al instante.',
         );
       }
       if (isSeller) {

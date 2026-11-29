@@ -153,17 +153,17 @@ function Status({ order, isBuyer, isSeller, price, now }: { order: Order; isBuye
       if (isBuyer) {
         return line(
           'Plata reservada',
-          `Ciérrenlo juntos: uno toca Aceptar y el otro acepta dentro de 5 segundos. Ahí le pagas al vendedor y se desbloquea tu descarga. Tienen ${countdown(order.claimDeadline, now)}, y hasta entonces puedes cancelar.`,
+          `Ciérrenlo juntos: uno toca Aceptar y el otro confirma. Ahí le pagas al vendedor y se desbloquea tu descarga. Tienen ${countdown(order.claimDeadline, now)}, y hasta entonces puedes cancelar.`,
         );
       }
-      if (isSeller) return line('Alguien ya reservó el pago', 'Cierren el trato juntos: uno toca Aceptar y el otro acepta dentro de 5 segundos y te pagamos al instante.');
+      if (isSeller) return line('Alguien ya reservó el pago', 'Cierren el trato juntos: uno toca Aceptar y el otro confirma y te pagamos al instante.');
       return line('Alguien ya compró este activo digital');
     }
     case 'Delivered': {
       // Orders unlocked by the old flow, before the hold became the handover. They still
       // close the same way; the buyer just already has the file.
-      if (isSeller) return line('Falta cerrar el trato', 'Ciérrenlo juntos: uno toca Aceptar y el otro acepta dentro de 5 segundos y te pagamos al instante.');
-      if (isBuyer) return line('Falta cerrar el trato', 'Ciérrenlo juntos: uno toca Aceptar y el otro acepta dentro de 5 segundos.');
+      if (isSeller) return line('Falta cerrar el trato', 'Ciérrenlo juntos: uno toca Aceptar y el otro confirma y te pagamos al instante.');
+      if (isBuyer) return line('Falta cerrar el trato', 'Ciérrenlo juntos: uno toca Aceptar y el otro confirma.');
       return line('Esta compra está por cerrarse');
     }
     case 'Released':

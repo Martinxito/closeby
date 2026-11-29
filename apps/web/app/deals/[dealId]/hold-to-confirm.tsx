@@ -1,10 +1,9 @@
 'use client';
 
-// The two-sided confirmation (docs/decisions/0013-accept-within-five-seconds.md).
+// The two-sided confirmation (docs/decisions/0014-accept-then-confirm.md).
 //
-// Buyer and seller each tap "Aceptar". When one accepts, the other sees "El vendedor aceptó.
-// Acepta en 5 s" with a countdown; the deal closes when the second one accepts in time. If
-// the countdown runs out, the first acceptance is dropped and they start over.
+// One side taps "Aceptar". The other sees "El vendedor ya aceptó" and taps "Confirmar"
+// whenever they are ready: there is no countdown. The deal closes when both have.
 //
 // The server owns the clock and decides (lib/confirm/hold.ts). This file sends "I accept"
 // or a heartbeat, draws what the server answers, and — once the server says both accepted —
@@ -51,6 +50,7 @@ export function HoldToConfirm({ dealId, role }: Props) {
   const seqRef = useRef(0);
   const haltedRef = useRef(false);
   const releasedRef = useRef(false);
+  const leaveRef = useRef(new AbortController());
   const aliveRef = useRef(true);
   const kickRef = useRef<() => void>(() => {});
   const ringRef = useRef<SVGCircleElement>(null);
@@ -58,8 +58,11 @@ export function HoldToConfirm({ dealId, role }: Props) {
 
   useEffect(() => {
     aliveRef.current = true;
+    const leave = new AbortController();
+    leaveRef.current = leave;
     return () => {
       aliveRef.current = false;
+      leave.abort();
     };
   }, []);
 
@@ -127,7 +130,9 @@ export function HoldToConfirm({ dealId, role }: Props) {
 
     const loop = () => {
       if (stopped || haltedRef.current) return;
-      if (document.visibilityState === 'visible' || acceptRef.current) void report();
+      // Also in the background: a phone left on another app must still learn that the
+      // other side confirmed, so it can sign its half of the payment.
+      void report();
       const busy = acceptRef.current || viewRef.current?.status === 'holding';
       timer = setTimeout(loop, busy ? TICK_ACTIVE_MS : TICK_IDLE_MS);
     };
@@ -166,17 +171,10 @@ export function HoldToConfirm({ dealId, role }: Props) {
     let frame = 0;
     const paint = () => {
       const current = viewRef.current;
-      let left = 0; // fraction of the window still open
-      if (current?.status === 'confirmed') left = 0;
-      else if (current?.windowEndsAt != null) {
-        left = clamp((current.windowEndsAt - (Date.now() + offsetRef.current)) / current.windowMs);
-      }
-      const shownRing = current?.status === 'confirmed' ? 1 : left;
-      if (ringRef.current) ringRef.current.style.strokeDashoffset = String(RING * (1 - shownRing));
-      if (countRef.current) {
-        countRef.current.textContent =
-          current?.windowEndsAt != null && current.status !== 'confirmed' ? String(Math.max(1, Math.ceil(left * (current.windowMs / 1000)))) : '';
-      }
+      // Half the ring per side that accepted: it fills as the two of them agree.
+      const sides = current?.status === 'confirmed' ? 2 : Number(current?.me.holding ?? false) + Number(current?.peer.holding ?? false);
+      if (ringRef.current) ringRef.current.style.strokeDashoffset = String(RING * (1 - clamp(sides / 2)));
+      if (countRef.current) countRef.current.textContent = '';
       frame = requestAnimationFrame(paint);
     };
     frame = requestAnimationFrame(paint);
@@ -190,7 +188,7 @@ export function HoldToConfirm({ dealId, role }: Props) {
       // On chain the program takes both signatures, so both phones sign the same
       // transaction (decision 0009). The mock has no signatures: the buyer posts the
       // action and the server checks the handshake instead.
-      if (ON_CHAIN) await signRelease(dealId, wallet);
+      if (ON_CHAIN) await signRelease(dealId, wallet, leaveRef.current.signal);
       else await sendEscrowAction({ type: 'confirm_handover', dealId }, wallet);
     } catch (err) {
       // The other phone already closed it, or the order moved on: the page will show it.
@@ -237,7 +235,7 @@ export function HoldToConfirm({ dealId, role }: Props) {
       <button
         type="button"
         className="hold-button"
-        aria-label={theirs && !mine ? `El ${other} aceptó. Toca para aceptar y cerrar el trato` : 'Aceptar y cerrar el trato'}
+        aria-label={theirs && !mine ? `El ${other} ya aceptó. Toca para confirmar y cerrar el trato` : 'Aceptar el trato'}
         aria-pressed={mine}
         disabled={done || mine}
         onClick={accept}
@@ -248,7 +246,7 @@ export function HoldToConfirm({ dealId, role }: Props) {
         </svg>
         <span className="hold-face">
           <span ref={countRef} className="hold-count" aria-hidden="true" />
-          <span className="hold-label">{done ? '✓' : mine ? 'Aceptado' : 'Aceptar'}</span>
+          <span className="hold-label">{done ? '✓' : mine ? 'Aceptado' : theirs ? 'Confirmar' : 'Aceptar'}</span>
         </span>
       </button>
 
@@ -297,13 +295,13 @@ function message({
   other: string;
 }): string {
   if (done) {
-    if (releasing) return 'Cerrando el trato entre los dos…';
+    if (releasing) return 'Cerrando el trato… deja esta página abierta hasta que termine.';
     return role === 'buyer' ? '¡Listo! Le pagamos al vendedor y ya puedes descargar.' : '¡Listo! Trato cerrado.';
   }
-  if (theirs && !mine) return `El ${other} aceptó. Acepta antes de que termine la cuenta.`;
-  if (mine) return `Aceptaste. Esperando que el ${other} acepte…`;
-  if (expired) return 'Se acabó el tiempo. Vuelvan a aceptar.';
-  return `Toca Aceptar cuando estés conforme. El ${other} tendrá 5 segundos para aceptar también.`;
+  if (theirs && !mine) return `El ${other} ya aceptó. Toca Confirmar para cerrar el trato.`;
+  if (mine) return `Aceptaste. Esperando que el ${other} confirme…`;
+  if (expired) return 'La aceptación venció. Vuelvan a aceptar.';
+  return `Toca Aceptar cuando estés conforme. Después el ${other} confirma.`;
 }
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));

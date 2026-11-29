@@ -1,9 +1,14 @@
 // Browser side of the two-signature close (docs/decisions/0009-release-takes-both-signatures.md).
 //
-// Chain mode only. Both phones run this the moment the hold completes: each asks for the
-// same transaction, signs it with its own embedded wallet, and hands it back. Whichever one
-// arrives second is the one that sends it, so one of the two gets the signature straight
-// away and the other finds it by asking.
+// Chain mode only. Both phones run this once both sides accepted: each asks for the same
+// transaction, signs it with its own embedded wallet, and hands it back. Whichever arrives
+// second is the one that sends it.
+//
+// The two phones rarely sign at the same moment. The server rebuilds the transaction when
+// it gets old (it carries a recent blockhash), which throws away a signature made on the
+// previous one. So the side that signed first does not stop after a while: it keeps
+// watching while the page is open, and signs again whenever its signature is missing
+// (decision 0014). It stops when the deal is closed, or when the deal moved on.
 
 import { EscrowError, type EscrowErrorCode } from '../escrow/types';
 import type { Wallet } from '../wallet/types';
@@ -11,40 +16,48 @@ import type { Wallet } from '../wallet/types';
 type ReleaseState = { signature: string | null; mine: boolean; theirs: boolean };
 type ReleaseDraft = ReleaseState & { transaction: string; ticket: string };
 
-/** How long the side that signed first waits for the other before giving up on watching. */
-const WAIT_MS = 30_000;
 const POLL_MS = 1500;
 
 /**
- * Signs the release and returns the on-chain signature, or null if the other side still
- * has not signed by the time we stop watching. Null is not a failure: their signature
- * finishes it whenever it arrives.
+ * Signs the release and returns the on-chain signature once the deal is closed. Resolves
+ * null if `signal` aborts first (the page was left). Throws on a real failure, and on
+ * `InvalidStatus` when the deal is no longer waiting for this (closed some other way or
+ * refunded): the caller treats that as "look at the page again".
  */
-export async function signRelease(dealId: string, wallet: Wallet): Promise<string | null> {
-  const token = await wallet.getAccessToken();
-  const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token ?? ''}` };
+export async function signRelease(dealId: string, wallet: Wallet, signal?: AbortSignal): Promise<string | null> {
   const url = `/api/deals/${dealId}/release`;
+  const headers = async () => {
+    const token = await wallet.getAccessToken();
+    return { 'Content-Type': 'application/json', Authorization: `Bearer ${token ?? ''}` };
+  };
 
-  const draft = await send<ReleaseDraft>(url, { headers });
-  if (draft.signature) return draft.signature; // the other side already closed it
+  const sign = async (): Promise<string | null> => {
+    const draft = await send<ReleaseDraft>(url, { headers: await headers() });
+    if (draft.signature) return draft.signature; // the other side already closed it
+    const signed = await wallet.signTransaction(draft.transaction);
+    const state = await send<ReleaseState>(url, { method: 'POST', headers: await headers(), body: JSON.stringify({ transaction: signed }) });
+    return state.signature;
+  };
 
-  const signed = await wallet.signTransaction(draft.transaction);
-  const state = await send<ReleaseState>(url, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({ transaction: signed }),
-  });
-  if (state.signature) return state.signature;
-
-  // We were first. Watch for the other signature, without asking for the transaction
-  // again: that would rebuild it and throw ours away.
-  const until = Date.now() + WAIT_MS;
-  while (Date.now() < until) {
+  let done = await sign();
+  while (!done) {
+    if (signal?.aborted) return null;
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-    const now = await send<ReleaseState>(`${url}?state`, { headers }).catch(() => null);
-    if (now?.signature) return now.signature;
+    if (signal?.aborted) return null;
+
+    let state: ReleaseState | null;
+    try {
+      state = await send<ReleaseState>(`${url}?state`, { headers: await headers() });
+    } catch (err) {
+      if (err instanceof EscrowError) throw err; // the deal moved on: let the page show it
+      continue; // a dropped poll: the next one is a moment away
+    }
+    if (state.signature) done = state.signature;
+    // Ours is gone: the other side asked after the transaction got old and it was rebuilt.
+    // Sign the new one, so the deal closes the moment their signature lands too.
+    else if (!state.mine) done = await sign();
   }
-  return null;
+  return done;
 }
 
 async function send<T>(url: string, init: RequestInit): Promise<T> {

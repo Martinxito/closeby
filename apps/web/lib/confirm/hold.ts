@@ -1,21 +1,23 @@
-// Two-sided confirmation (docs/decisions/0013-accept-within-five-seconds.md), as pure functions.
+// Two-sided confirmation (docs/decisions/0014-accept-then-confirm.md), as pure functions.
 //
-// Buyer and seller each tap "Aceptar". The deal closes when the second one accepts within
-// ACCEPT_WINDOW_MS of the first. If the window runs out, the first acceptance is dropped and
-// they start over. Neither has to press at the same time as the other, and nobody can be
-// rushed into closing alone: one tap never closes anything.
+// One side taps "Aceptar" and the other taps "Confirmar". The deal closes when both have, within
+// ACCEPT_WINDOW_MS (a day). Nobody has to press at the same time as the other, and nobody
+// can close alone: one tap never closes anything.
+
 //
 // Our server is the only clock. It stamps every report the moment it arrives, so a phone
 // cannot claim it accepted earlier than it did. Clients only say "I accept" (pressed: true)
 // or send a heartbeat (pressed: false). Nothing here does I/O (./hold.test.ts).
 
-/** How long the other side has to accept once the first one did. What the countdown shows. */
-export const ACCEPT_WINDOW_MS = 5000;
-
 /**
- * Extra time the server allows after the countdown reaches zero, so a tap made on "1" that
- * is still on its way over a slow connection is not lost. The screen never shows it.
+ * How long a first acceptance waits for the other side. Long on purpose: one side accepts
+ * and the other confirms whenever they are ready (decision 0014). The limit only clears an
+ * acceptance left behind by a deal nobody came back to; the order's own deadlines still
+ * refund the buyer if the deal is never closed.
  */
+export const ACCEPT_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/** Extra time the server allows after the window closes, for a confirmation still in transit. */
 export const GRACE_MS = 750;
 
 export type Role = 'buyer' | 'seller';

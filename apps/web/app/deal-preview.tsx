@@ -32,7 +32,7 @@ const steps = [
   {
     label: 'Acuerdo',
     status: 'Los dos aceptan',
-    detail: 'Se juntan y los dos tocan Aceptar: cuando uno acepta, el otro tiene 5 segundos.',
+    detail: 'Se juntan, uno toca Aceptar y el otro confirma.',
     symbol: '⊙',
     money: 1,
     item: 2,

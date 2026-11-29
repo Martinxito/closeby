@@ -39,9 +39,9 @@ One narrator, voice over a screen recording. About 340 words of narration: read 
 
 ### 5. Paying and closing together (1:45–2:25)
 
-**Screen:** back on the guide sale, buyer's phone → **"Comprar con pago protegido · $1.000"** → "Plata reservada". Show both phones: "Falta cerrar el trato". The seller taps **Aceptar** → the buyer's phone shows "El vendedor aceptó. Acepta antes de que termine la cuenta." with the ring counting down from 5 → the buyer taps **Aceptar** → both phones show "¡Listo!" → buyer taps **"Descargar activo digital"**.
+**Screen:** back on the guide sale, buyer's phone → **"Comprar con pago protegido · $1.000"** → "Plata reservada". Show both phones: "Falta cerrar el trato". The seller taps **Aceptar** → the buyer's phone shows "El vendedor ya aceptó. Toca Confirmar para cerrar el trato." → the buyer taps **Confirmar** → both phones show "¡Listo!" → buyer taps **"Descargar activo digital"**.
 
-> El comprador paga y la plata queda reservada en el programa, no en nuestra cuenta. Para cerrar, los dos tienen que estar de acuerdo: el vendedor toca Aceptar y el comprador tiene cinco segundos para aceptar también. En ese momento las dos wallets firman juntas: el vendedor recibe su pago y el archivo se desbloquea, en la misma transacción. Nadie puede cerrar el trato solo.
+> El comprador paga y la plata queda reservada en el programa, no en nuestra cuenta. Para cerrar, los dos tienen que estar de acuerdo: el vendedor toca Aceptar y el comprador confirma. En ese momento las dos wallets firman juntas: el vendedor recibe su pago y el archivo se desbloquea, en la misma transacción. Nadie puede cerrar el trato solo.
 
 ### 6. The rules are on-chain (2:25–2:45)
 

@@ -1,6 +1,6 @@
 # 0013: Each side taps "Aceptar"; the other has five seconds
 
-- **Status:** Accepted, 29 Nov 2026.
+- **Status:** Superseded by [0014](0014-accept-then-confirm.md), 29 Nov 2026.
 - **Replaces the gesture of:** [0006](0006-two-sided-confirmation.md) and [0008](0008-every-deal-closes-together.md) (holding the button at the same time for three seconds). Everything else in 0008, [0009](0009-release-takes-both-signatures.md) and [0010](0010-the-hold-is-the-delivery.md) stands: both sides must agree, the server refuses to release without it (`HandshakeMissing`), and both wallets sign the one transaction that pays the seller.
 
 ## Context

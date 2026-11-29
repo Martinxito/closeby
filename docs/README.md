@@ -27,7 +27,8 @@ Start here. This folder is the shared memory of the project: product rules, deci
 | [0010](decisions/0010-the-hold-is-the-delivery.md) | The hold is the handover: a digital file is unlocked and paid for in one transaction, and downloads only after | Accepted |
 | [0011](decisions/0011-privy-is-the-only-login.md) | Privy is the only login; the test wallet and `WALLET_MODE` are removed | Accepted |
 | [0012](decisions/0012-demo-login.md) | A guest login for demos: a name and a number, with a real Devnet wallet behind it | Accepted |
-| [0013](decisions/0013-accept-within-five-seconds.md) | Each side taps "Aceptar"; the other has five seconds (replaces the hold of 0006/0008) | Accepted |
+| [0013](decisions/0013-accept-within-five-seconds.md) | Each side taps "Aceptar"; the other has five seconds (replaces the hold of 0006/0008) | Superseded by 0014 |
+| [0014](decisions/0014-accept-then-confirm.md) | One accepts, the other confirms, no countdown; the first signer re-signs until the payment goes through | Accepted |
 
 ## How to keep this folder useful
 
