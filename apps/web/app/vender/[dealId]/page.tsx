@@ -102,7 +102,7 @@ function sellerStatus(order: Order | null, priceClp: number, awaitingDelivery: b
     case 'Delivered':
       return {
         title: 'El comprador ya tiene tu activo digital',
-        detail: `Cierren el trato juntos: los dos mantienen presionado el botón a la vez y te pagamos al instante. Si no lo cierran, se te paga igual el ${formatDeadline(order.releaseDeadline)}.`,
+        detail: `Cierren el trato juntos: uno toca Aceptar y el otro acepta dentro de 5 segundos y te pagamos al instante. Si no lo cierran, se te paga igual el ${formatDeadline(order.releaseDeadline)}.`,
       };
     case 'Released':
       return { title: `✅ Te pagaron ${price}`, detail: 'Trato hecho.' };

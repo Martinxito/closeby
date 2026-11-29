@@ -126,6 +126,16 @@ export async function addReleaseSignature(dealId: string, viewer: string, signed
 }
 
 /** Where the close stands for this person, without signing anything. */
+/**
+ * The release's on-chain signature once it was sent, or null. The side that arrives after
+ * the other already closed the deal must hear "done", not "this deal cannot be closed".
+ */
+export async function closedSignature(dealId: string): Promise<string | null> {
+  const { data, error } = await getSupabase().from('confirm_sessions').select('release_signature').eq('deal_id', dealId).maybeSingle<{ release_signature: string | null }>();
+  if (error) throw new Error(`Could not load the confirmation for ${dealId}: ${error.message}`);
+  return data?.release_signature ?? null;
+}
+
 export async function releaseState(dealId: string, viewer: string): Promise<ReleaseState> {
   const order = await confirmableOrder(dealId);
   const role = roleFor(order, viewer);
@@ -168,7 +178,7 @@ async function confirmableOrder(dealId: string): Promise<Order> {
 
 function requireHeld(row: ReleaseRow): void {
   if (row.status !== 'confirmed') {
-    throw new EscrowError('HandshakeMissing', 'El trato se cierra cuando los dos mantienen presionado el botón a la vez.');
+    throw new EscrowError('HandshakeMissing', 'El trato se cierra cuando los dos aceptan.');
   }
 }
 
@@ -177,7 +187,7 @@ const fresh = (builtAt: string | null) => builtAt !== null && Date.now() - Date.
 async function read(dealId: string): Promise<ReleaseRow> {
   const { data, error } = await getSupabase().from('confirm_sessions').select(COLUMNS).eq('deal_id', dealId).maybeSingle<ReleaseRow>();
   if (error) throw new Error(`Could not load the confirmation for ${dealId}: ${error.message}`);
-  if (!data) throw new EscrowError('HandshakeMissing', 'El trato se cierra cuando los dos mantienen presionado el botón a la vez.');
+  if (!data) throw new EscrowError('HandshakeMissing', 'El trato se cierra cuando los dos aceptan.');
   return data;
 }
 
