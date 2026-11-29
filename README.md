@@ -1,6 +1,6 @@
 # Closeby
 
-**Sell a file to a stranger without either side having to trust the other.** The buyer pays first, the money waits in a Solana escrow that nobody can touch, and the seller is paid the moment both accept: one taps "Aceptar" and the other has five seconds to accept too — the program takes both signatures, so neither can close the deal alone. If something goes wrong, fixed on-chain rules send the money back. Users log in like any app, see prices in Chilean pesos, and never see a wallet, a seed phrase or a gas fee.
+**Sell a file to a stranger without either side having to trust the other.** The buyer pays first, the money waits in a Solana escrow that nobody can touch, and the seller is paid the moment both agree: one taps "Aceptar" and the other taps "Confirmar" — the program takes both signatures, so neither can close the deal alone. If something goes wrong, fixed on-chain rules send the money back. Users log in like any app, see prices in Chilean pesos, and never see a wallet, a seed phrase or a gas fee.
 
 Built for the **Dev3pack Hackathon (Solana)**, Santiago hub, 27–29 November 2026.
 
@@ -35,7 +35,7 @@ Today they solve it with trust, screenshots of transfers, or by not selling at a
 2. **The seller shares a link** (or QR) to `/deals/[dealId]`.
 3. **The buyer pays** (`fund`): the exact price moves into a vault owned by the order's PDA. Until they unlock the file, they can cancel and get everything back.
 4. **The buyer unlocks the file** (`open_delivery`): the point of no return, confirmed on screen first. Only now does our server hand them a 5-minute download link.
-5. **Both close it together**: buyer and seller each tap "Aceptar"; when one accepts, the other sees a five-second countdown to accept too ([decision 0013](docs/decisions/0013-accept-within-five-seconds.md), which replaces the hold of [0008](docs/decisions/0008-every-deal-closes-together.md)). Our server times the window, then both wallets sign the same `confirm_handover` transaction ([decision 0009](docs/decisions/0009-release-takes-both-signatures.md)) and the vault pays the seller. Done.
+5. **Both close it together**: one taps "Aceptar" and the other taps "Confirmar", with no countdown ([decision 0014](docs/decisions/0014-accept-then-confirm.md), which replaces the hold of [0008](docs/decisions/0008-every-deal-closes-together.md)). Our server records both, then both wallets sign the same `confirm_handover` transaction ([decision 0009](docs/decisions/0009-release-takes-both-signatures.md)) and the vault pays the seller. Done.
 
 The rules that keep money from getting stuck:
 
@@ -158,7 +158,7 @@ On the live demo (or locally), with two browsers, for example a normal and a pri
 
 1. **Buyer window**: press **Entrar** on the home page, then **Cargar saldo de prueba** (500 test USDC ≈ $475.000 CLP; no real money).
 2. **Seller window**: press **Entrar**, go to **Vender**, upload a file and a short preview, set a price and publish. Copy the link.
-3. **Buyer window**: open the link and press **Comprar con pago protegido**, then **Desbloquear archivo** and **Descargar archivo**. To close it, one side taps **Aceptar** and the other accepts within five seconds, each in their own window.
+3. **Buyer window**: open the link and press **Comprar con pago protegido**, then **Desbloquear archivo** and **Descargar archivo**. To close it, one side taps **Aceptar** and the other taps **Confirmar**, each in their own window; keep both pages open until it finishes.
 4. **Seller window**: the sale page updates by itself to "✅ Te pagaron".
 5. Press **Ver comprobante** to open the transaction on Solana Explorer (Devnet).
 
