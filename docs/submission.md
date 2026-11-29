@@ -9,7 +9,7 @@ Texts for the **Project** tab of the Dev3pack panel. Limits checked with a scrip
 | Hub | Dev3pack Build Station (Santiago) |
 | Tracks | Solana: Best App Overall · Solana: Best DeFi App · Solana: Best Agentic App · Supabase |
 | Repository | https://github.com/Martinxito/closeby |
-| Live demo | _TBD: Vercel production URL_ |
+| Live demo | https://closeby-hazel.vercel.app |
 | Video (under 3 min) | _TBD_ |
 | Program (Devnet) | `4vaVcMbVh5czXPMw3w6FCp8AFjNNuVtaquppq6ZEzugT` |
 | Screenshots | _TBD: home, /vender, share page with QR, deal page (buy), "✅ Trato hecho" with receipt_ |
