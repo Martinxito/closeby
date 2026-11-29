@@ -6,12 +6,15 @@ import { fetchBalance } from '@/lib/balance';
 import { formatClp } from '@/lib/format';
 import { useWallet } from '@/lib/wallet';
 
+type Labels = { login: string; mine: string; yours: string; balance: string };
+const ES: Labels = { login: 'Entrar', mine: 'Mi cuenta', yours: 'Tu cuenta', balance: 'Saldo' };
+
 /**
  * The account slot in the header: the one place to enter an account and the one way
  * back to it. Screens keep their own "Entra para…" buttons, because logging in at the
  * moment you need it beats logging in up front.
  */
-export function AccountNav() {
+export function AccountNav({ labels = ES }: { labels?: Labels }) {
   const wallet = useWallet();
   const [balance, setBalance] = useState<number | null>(null);
 
@@ -38,7 +41,7 @@ export function AccountNav() {
   if (!wallet.address) {
     return (
       <button type="button" className="nav-link nav-test account-slot" onClick={() => wallet.login()}>
-        Entrar
+        {labels.login}
       </button>
     );
   }
@@ -47,14 +50,14 @@ export function AccountNav() {
     <Link
       href="/cuenta"
       className="nav-link nav-test account-slot"
-      aria-label={wallet.label ? `Tu cuenta, ${wallet.label}` : 'Tu cuenta'}
+      aria-label={wallet.label ? `${labels.yours}, ${wallet.label}` : labels.yours}
     >
       {balance === null ? (
-        'Mi cuenta'
+        labels.mine
       ) : (
         // A bare amount in the nav reads as a price. Say whose money it is.
         <>
-          <span className="account-slot-label">Saldo</span>
+          <span className="account-slot-label">{labels.balance}</span>
           {formatClp(balance)}
         </>
       )}

@@ -3,6 +3,7 @@
 import gsap from 'gsap';
 import Image from 'next/image';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { HomeCopy } from '@/lib/i18n';
 
 // The three beats of an in-person sale (docs/in-person-proposal.md and decision 0006),
 // told as movement. Only the money is ever held: the product stays with the seller the
@@ -52,9 +53,9 @@ const steps = [
   },
 ];
 
-const nodes = ['Comprador', 'Closeby', 'Vendedor'];
 
-export default function DealPreview() {
+export default function DealPreview({ copy }: { copy: HomeCopy['preview'] }) {
+  const nodes = copy.nodes;
   const [selected, setSelected] = useState(0);
   // The loop runs on its own until someone takes over: hovering or tabbing in holds it,
   // and choosing a step stops it for good, because yanking the card away from a person
@@ -71,7 +72,7 @@ export default function DealPreview() {
   const width = useRef(0);
   const [measured, setMeasured] = useState(0);
 
-  const step = steps[selected];
+  const step = { ...steps[selected], ...copy.steps[selected] };
   const looping = !still && !held && !pinned;
 
   const choose = useCallback((index: number) => {
@@ -231,8 +232,8 @@ export default function DealPreview() {
     >
       <div className="preview-stage" data-step={selected} ref={stage}>
         <div className="preview-bar">
-          <h2 id="demo-title">Simulación: trato en persona</h2>
-          <span>Sin plata real</span>
+          <h2 id="demo-title">{copy.title}</h2>
+          <span>{copy.noMoney}</span>
         </div>
 
         <div className="flow" ref={flow} aria-hidden="true">
@@ -257,11 +258,11 @@ export default function DealPreview() {
             <div className="flow-hold" key={selected}>
               <span className="flow-hold-side" data-side="left">
                 <span className="flow-hold-fill" />
-                <small>comprador</small>
+                <small>{copy.buyer}</small>
               </span>
               <span className="flow-hold-side" data-side="right">
                 <span className="flow-hold-fill" />
-                <small>vendedor</small>
+                <small>{copy.seller}</small>
               </span>
             </div>
           )}
@@ -271,7 +272,7 @@ export default function DealPreview() {
       <div className="preview-body">
         <div className="preview-item">
           <Image src="/demo-headphones.webp" alt="" width={42} height={42} />
-          <strong>Audífonos con cancelación de ruido</strong>
+          <strong>{copy.item}</strong>
           <span>$45.000</span>
         </div>
         <div className="preview-status" aria-live={pinned ? 'polite' : 'off'} ref={content}>
@@ -281,10 +282,10 @@ export default function DealPreview() {
             <p>{step.detail}</p>
           </div>
         </div>
-        <div className="step-controls" role="group" aria-label="Etapas del trato de ejemplo">
-          {steps.map(({ label }, index) => (
-            <button key={label} type="button" aria-pressed={index === selected} onClick={() => choose(index)}>
-              {label}
+        <div className="step-controls" role="group" aria-label={copy.stepsLabel}>
+          {steps.map((_, index) => (
+            <button key={index} type="button" aria-pressed={index === selected} onClick={() => choose(index)}>
+              {copy.steps[index].label}
               {index === selected && !pinned && !still && (
                 <span
                   key={selected}
