@@ -6,7 +6,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Closeby',
-  description: 'Vende y compra activos digitales con pago protegido: el vendedor recibe la plata cuando el comprador confirma.',
+  description: 'Compra y vende con desconocidos, en persona o por chat, sin que nadie se arriesgue: el comprador paga, la plata queda guardada aparte y le llega al vendedor cuando los dos aceptan.',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

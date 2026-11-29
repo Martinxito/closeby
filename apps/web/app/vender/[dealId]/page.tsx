@@ -127,7 +127,7 @@ function physicalSellerStatus(order: Order, priceClp: number): { title: string; 
     case 'Scheduled':
       return {
         title: `Encuentro agendado: ${formatDeadline(order.meetingTime)}`,
-        detail: `Lleva el producto. Te pagan ${price} cuando cierren el trato juntos, los dos manteniendo presionado el botón a la vez.`,
+        detail: `Lleva el producto. Te pagan ${price} cuando los dos toquen Aceptar en la junta.`,
       };
     case 'Released':
       return { title: `✅ Te pagaron ${price}`, detail: 'Trato hecho.' };
