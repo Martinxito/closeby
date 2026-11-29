@@ -12,7 +12,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { type HoldView, type Role } from '@/lib/confirm/hold';
+import { shouldApplyReply, type HoldView, type Role } from '@/lib/confirm/hold';
 import { signRelease } from '@/lib/confirm/sign-release';
 import { sendEscrowAction } from '@/lib/escrow/client';
 import { EscrowError } from '@/lib/escrow/types';
@@ -49,6 +49,8 @@ export function HoldToConfirm({ dealId, role }: Props) {
   /** The server's clock minus ours, so the countdown can run without asking anyone. */
   const offsetRef = useRef(0);
   const seqRef = useRef(0);
+  /** The newest report whose answer we already applied, so a late one cannot undo it. */
+  const appliedRef = useRef(0);
   const haltedRef = useRef(false);
   const releasedRef = useRef(false);
   const aliveRef = useRef(true);
@@ -97,8 +99,13 @@ export function HoldToConfirm({ dealId, role }: Props) {
       });
       const body = (await response.json()) as HoldView | { error: { code: string; message: string } };
       if (pressed) setSending(false);
-      // A newer report is already on its way: whatever it answers is the truth, not this.
-      if ((id !== seqRef.current && !pressed) || !aliveRef.current) return;
+      if (!aliveRef.current) return;
+      // Answers can land out of order, and on a link slower than TICK_ACTIVE_MS several are
+      // in the air at once. Apply one only if it is newer than the newest already applied
+      // (lib/confirm/hold.ts). An answer to our own acceptance always counts: it is the
+      // first one that knows we accepted.
+      if (!pressed && !shouldApplyReply(id, appliedRef.current)) return;
+      appliedRef.current = Math.max(appliedRef.current, id);
 
       if ('error' in body) {
         // 409 means the deal is no longer waiting for this (someone cancelled, or we just
