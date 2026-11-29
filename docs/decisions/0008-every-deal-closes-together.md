@@ -1,4 +1,4 @@
-# 0006: Every deal closes with the two-handed hold, and the server enforces it
+# 0008: Every deal closes with the two-handed hold, and the server enforces it
 
 - **Status:** Accepted, 28 Nov 2026.
 - **Decided by:** Alex.
