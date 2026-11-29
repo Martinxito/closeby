@@ -1,11 +1,10 @@
-// Public wallet API for screens. NEXT_PUBLIC_WALLET_MODE picks the provider:
-//   - "privy": email/Google login with a Solana embedded wallet (./privy-provider.tsx)
-//   - anything else: the test wallet (./mock-provider.tsx)
-// It must match the server's WALLET_MODE, which decides how session tokens are verified.
-// It is public on purpose: it only says which login to show, it is not a secret.
-import { MockWalletProvider } from './mock-provider';
-import { PrivyWalletProvider } from './privy-provider';
-
-export const WalletProvider = process.env.NEXT_PUBLIC_WALLET_MODE === 'privy' ? PrivyWalletProvider : MockWalletProvider;
+// Public wallet API for screens. Login is Privy: email or Google, with a Solana embedded
+// wallet created on first login (./privy-provider.tsx, decision 0003).
+//
+// There is one login, not two. The test wallet that used to stand in for Privy is gone
+// (docs/decisions/0011-privy-is-the-only-login.md): a second way in meant a pair of
+// environment variables that had to agree, and when they stopped agreeing the app asked
+// for a name and then did nothing at all.
+export { PrivyWalletProvider as WalletProvider } from './privy-provider';
 export { useWallet } from './context';
 export type { Wallet } from './types';

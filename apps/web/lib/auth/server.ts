@@ -1,18 +1,13 @@
-// Who is calling? Server-only. Every route that depends on the user (downloads, escrow
-// actions in mock mode) must get the address from here, never from the request body.
+// Who is calling? Server-only. Every route that depends on the user (downloads, the
+// seller's own sales, closing a deal) must get the address from here, never from the
+// request body: addresses are public on-chain, so anyone could claim one.
 //
-// WALLET_MODE selects how tokens are verified:
-//   - "mock" (default): tokens signed by our server at mock login (./mock-token.ts).
-//   - "privy": Privy access tokens, verified with Privy's server SDK; the address is the
-//     user's Solana embedded wallet as Privy reports it (./privy.ts).
+// Tokens are Privy access tokens, verified with Privy's server SDK; the address is the
+// user's Solana embedded wallet as Privy reports it (./privy.ts). There is no second
+// kind of token any more (docs/decisions/0011-privy-is-the-only-login.md).
 import 'server-only';
 
-import { verifyMockToken } from './mock-token';
 import { authenticatePrivy } from './privy';
-
-export function walletMode(): 'mock' | 'privy' {
-  return process.env.WALLET_MODE === 'privy' ? 'privy' : 'mock';
-}
 
 /** Address of the authenticated user, or null if the request has no valid token. */
 export async function authenticate(request: Request): Promise<string | null> {
@@ -24,7 +19,5 @@ export async function authenticate(request: Request): Promise<string | null> {
 /** Same as `authenticate`, for Server Actions, which receive the token as an argument. */
 export async function authenticateToken(token: string | null | undefined): Promise<string | null> {
   if (!token) return null;
-
-  if (walletMode() === 'privy') return authenticatePrivy(token);
-  return verifyMockToken(token);
+  return authenticatePrivy(token);
 }
